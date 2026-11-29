@@ -1,0 +1,31 @@
+{
+  "name": "daraja-openapi",
+  "private": true,
+  "description": "A verified OpenAPI spec for Safaricom's Daraja (M-PESA) API, with generated SDKs and a mock server.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint:spec": "spectral lint spec/daraja.openapi.yaml --fail-severity=warn",
+    "generate": "openapi-typescript spec/daraja.openapi.yaml -o packages/typescript/src/generated/schema.ts",
+    "build": "npm run build -w packages/mock && npm run build -w packages/typescript",
+    "test": "vitest run",
+    "test:contract": "vitest run --config contract/vitest.config.ts",
+    "typecheck": "tsc -p packages/typescript && tsc -p packages/mock"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.17.1",
+    "@types/node": "^22.20.7",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

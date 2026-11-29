@@ -1,0 +1,65 @@
+name: Daraja mock (M-PESA)
+description: Run a local Daraja (M-PESA) API mock in your workflow, with STK Push callbacks and test numbers for every outcome.
+author: ByteGigs Labs
+branding:
+  icon: smartphone
+  color: green
+
+inputs:
+  source:
+    description: npm package (or local path) of the mock to run.
+    default: "@bytegigs/daraja-mock@0.1.0"
+  port:
+    description: Port to listen on.
+    default: "4010"
+  callback-delay-ms:
+    description: How long the simulated customer takes to answer, in milliseconds.
+    default: "1500"
+  allow-http:
+    description: 'Which http:// callback URLs to allow: "never", "localhost" or "always" (for service containers).'
+    default: localhost
+  consumer-key:
+    description: Consumer key the mock accepts. Use any made-up value; never a real one.
+    default: mock-consumer-key
+  consumer-secret:
+    description: Consumer secret the mock accepts. Use any made-up value; never a real one.
+    default: mock-consumer-secret
+
+outputs:
+  url:
+    description: Base URL of the mock, to use in place of https://sandbox.safaricom.co.ke.
+    value: ${{ steps.start.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - id: start
+      shell: bash
+      # Inputs go through environment variables, never straight into the script,
+      # so a crafted input cannot inject shell commands.
+      env:
+        MOCK_SOURCE: ${{ inputs.source }}
+        DARAJA_MOCK_PORT: ${{ inputs.port }}
+        DARAJA_MOCK_DELAY_MS: ${{ inputs.callback-delay-ms }}
+        DARAJA_MOCK_ALLOW_HTTP: ${{ inputs.allow-http }}
+        DARAJA_MOCK_CONSUMER_KEY: ${{ inputs.consumer-key }}
+        DARAJA_MOCK_CONSUMER_SECRET: ${{ inputs.consumer-secret }}
+      run: |
+        set -euo pipefail
+        if ! [[ "$DARAJA_MOCK_PORT" =~ ^[0-9]{2,5}$ ]]; then
+          echo "::error::port must be a number"; exit 1
+        fi
+        log="$RUNNER_TEMP/daraja-mock.log"
+        nohup npx --yes "$MOCK_SOURCE" > "$log" 2>&1 &
+        url="http://127.0.0.1:$DARAJA_MOCK_PORT"
+        for _ in $(seq 1 60); do
+          if curl -fsS "$url/__mock/health" > /dev/null 2>&1; then
+            echo "url=$url" >> "$GITHUB_OUTPUT"
+            echo "Daraja mock is running at $url"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "::error::The Daraja mock did not start. Log:"
+        cat "$log"
+        exit 1

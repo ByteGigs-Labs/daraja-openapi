@@ -1,0 +1,96 @@
+name: Sandbox contract
+
+# Checks the spec against the real Daraja sandbox every night. When Daraja's
+# behaviour no longer matches the spec, it opens (or updates) one GitHub issue
+# through the GitHub API, so drift is fixed in the spec, and every SDK follows.
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-contract
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      DARAJA_CONSUMER_KEY: ${{ secrets.DARAJA_CONSUMER_KEY }}
+      DARAJA_CONSUMER_SECRET: ${{ secrets.DARAJA_CONSUMER_SECRET }}
+      DARAJA_SHORTCODE: ${{ secrets.DARAJA_SHORTCODE }}
+      DARAJA_PASSKEY: ${{ secrets.DARAJA_PASSKEY }}
+      DARAJA_TEST_PHONE: ${{ secrets.DARAJA_TEST_PHONE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stop if the sandbox secrets are not set
+        id: gate
+        run: |
+          if [ -z "$DARAJA_CONSUMER_KEY" ] || [ -z "$DARAJA_CONSUMER_SECRET" ] || [ -z "$DARAJA_SHORTCODE" ] || [ -z "$DARAJA_PASSKEY" ]; then
+            echo "::notice::Sandbox secrets are not set; skipping the contract run."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.gate.outputs.ready == 'true'
+        run: npm ci
+      - name: Run contract tests against the sandbox
+        id: contract
+        if: steps.gate.outputs.ready == 'true'
+        continue-on-error: true
+        run: npm run test:contract
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.gate.outputs.ready == 'true' && always()
+        with:
+          name: contract-results
+          path: contract/results.json
+          if-no-files-found: warn
+      - name: Open or update the drift issue
+        if: steps.gate.outputs.ready == 'true' && steps.contract.outcome == 'failure'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require("node:fs");
+            let results = {};
+            try { results = JSON.parse(fs.readFileSync("contract/results.json", "utf8")).results; } catch {}
+            const failing = Object.entries(results).filter(([, r]) => !r.passed);
+            const rows = failing.length
+              ? failing.map(([op, r]) => `| \`${op}\` | ${r.detail.replace(/\|/g, "\\|").slice(0, 300)} |`).join("\n")
+              : "| (run failed before any operation was checked) | see the workflow log |";
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              "The nightly sandbox run found Daraja behaving differently from the spec.",
+              "",
+              "| Operation | What differed |",
+              "|---|---|",
+              rows,
+              "",
+              `Run: ${run}`,
+              "",
+              "Fix the spec (or record a sandbox quirk), regenerate the SDKs, and close this issue.",
+            ].join("\n");
+            const title = "Daraja sandbox no longer matches the spec";
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "spec-drift" });
+            const existing = open.find((issue) => issue.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ ...context.repo, title, body, labels: ["spec-drift"] });
+            }
+      - name: Fail the run when the contract failed
+        if: steps.contract.outcome == 'failure'
+        run: exit 1

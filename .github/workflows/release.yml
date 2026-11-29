@@ -1,0 +1,33 @@
+name: Release
+
+# Publishes the SDK and the mock to npm when a version tag is pushed, with
+# provenance: npm shows that each package was built from this repository by
+# this workflow. Uses npm trusted publishing (OIDC), so no npm token is stored.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npm run lint:spec && npm run typecheck && npm run build && npm test
+      - run: npm publish -w packages/mock --access public --provenance
+      - run: npm publish -w packages/typescript --access public --provenance

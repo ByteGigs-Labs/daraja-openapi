@@ -1,0 +1,16 @@
+{
+  "name": "@bytegigs/daraja-mock",
+  "version": "0.1.0",
+  "description": "A local Daraja (M-PESA) API mock that sends STK Push callbacks, with test phone numbers for every outcome.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": { ".": { "types": "./dist/server.d.ts", "default": "./dist/server.js" } },
+  "bin": { "daraja-mock": "./dist/cli.js" },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "tsc -p ." },
+  "keywords": ["mpesa", "daraja", "safaricom", "mock", "stk-push", "testing"],
+  "repository": { "type": "git", "url": "git+https://github.com/ByteGigs-Labs/daraja-openapi.git", "directory": "packages/mock" }
+}

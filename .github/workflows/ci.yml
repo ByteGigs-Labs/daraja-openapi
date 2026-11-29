@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spec-and-sdk:
+    name: Spec, SDK and mock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint the spec
+        run: npm run lint:spec
+      - name: Generated types match the spec
+        run: |
+          npm run generate
+          git diff --exit-code -- packages/typescript/src/generated || {
+            echo "::error::The spec changed but the generated types did not. Run npm run generate and commit."
+            exit 1
+          }
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
+  mock-action:
+    name: Daraja mock action works
+    runs-on: ubuntu-latest
+    needs: spec-and-sdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build -w packages/mock
+      - id: mock
+        uses: ./actions/daraja-mock
+        with:
+          source: ./packages/mock
+          callback-delay-ms: "200"
+      - name: The mock answers like Daraja
+        env:
+          MOCK_URL: ${{ steps.mock.outputs.url }}
+        run: |
+          curl -fsS "$MOCK_URL/__mock/health"
+          curl -fsS -u mock-consumer-key:mock-consumer-secret "$MOCK_URL/oauth/v1/generate?grant_type=client_credentials" | grep -q access_token

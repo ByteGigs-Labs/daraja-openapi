@@ -1,0 +1,15 @@
+extends: ["spectral:oas"]
+rules:
+  # Daraja's own field names are PascalCase; we describe them as they are.
+  oas3-valid-media-example: error
+  oas3-valid-schema-example: error
+  operation-operationId: error
+  operation-description: error
+  operation-tags: error
+  verified-marker:
+    description: Every operation must say whether it has been verified against the sandbox.
+    severity: error
+    given: "$.paths[*][get,post,put,patch,delete]"
+    then:
+      field: x-daraja-verified
+      function: defined
