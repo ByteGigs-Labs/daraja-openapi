@@ -9,6 +9,7 @@ const { values } = parseArgs({
     delay: { type: "string", default: process.env.DARAJA_MOCK_DELAY_MS ?? "1500" },
     "allow-http": { type: "string", default: process.env.DARAJA_MOCK_ALLOW_HTTP ?? "localhost" },
     "query-min-interval": { type: "string", default: process.env.DARAJA_MOCK_QUERY_MIN_INTERVAL_MS ?? "0" },
+    "c2b-validation": { type: "boolean", default: process.env.DARAJA_MOCK_C2B_VALIDATION === "true" },
     quiet: { type: "boolean", default: false },
   },
 });
@@ -26,6 +27,8 @@ const mock = createMock({
   callbackDelayMs: Number(values.delay),
   allowHttpCallbacks: mode,
   queryMinIntervalMs: Number(values["query-min-interval"]),
+  c2bValidation: values["c2b-validation"],
+  securityCredential: process.env.DARAJA_MOCK_SECURITY_CREDENTIAL,
   log: values.quiet ? undefined : (line) => console.log(`[daraja-mock] ${line}`),
 });
 

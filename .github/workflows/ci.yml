@@ -30,13 +30,40 @@ jobs:
       - name: Generated types match the spec
         run: |
           npm run generate
-          git diff --exit-code -- packages/typescript/src/generated || {
+          git diff --exit-code -- packages/typescript/src/generated packages/swift/Sources/Daraja/openapi.yaml || {
             echo "::error::The spec changed but the generated types did not. Run npm run generate and commit."
             exit 1
           }
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+
+  swift:
+    name: Swift SDK
+    runs-on: ubuntu-latest
+    needs: spec-and-sdk
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Start the Daraja mock
+        run: |
+          npm ci
+          npm run build -w packages/mock
+          node packages/mock/dist/cli.js --port 4010 --delay 300 --quiet &
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:4010/__mock/health && break; sleep 0.2; done
+      - name: Build (generates the client from the spec)
+        working-directory: packages/swift
+        run: swift build --build-tests
+      - name: Test
+        working-directory: packages/swift
+        env:
+          DARAJA_MOCK_URL: http://127.0.0.1:4010
+        run: swift test --skip-build
 
   mock-action:
     name: Daraja mock action works

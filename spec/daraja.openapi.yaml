@@ -78,7 +78,7 @@ paths:
           required: true
           schema:
             type: string
-            const: client_credentials
+            enum: [client_credentials]
       responses:
         "200":
           description: A new access token.
@@ -909,7 +909,9 @@ components:
           type: string
           description: "`Amount`, `MpesaReceiptNumber`, `Balance`, `TransactionDate` or `PhoneNumber`."
         Value:
-          type: [string, number]
+          oneOf:
+            - type: string
+            - type: number
           description: Missing for some items, such as `Balance`. `TransactionDate` and `PhoneNumber` arrive as numbers.
 
     StkCallback:
@@ -985,7 +987,9 @@ components:
         Key:
           type: string
         Value:
-          type: [string, number]
+          oneOf:
+            - type: string
+            - type: number
 
     AsyncResult:
       type: object
@@ -998,7 +1002,9 @@ components:
             ResultType:
               type: integer
             ResultCode:
-              type: [integer, string]
+              oneOf:
+                - type: integer
+                - type: string
               description: 0 means success. Some APIs send it as a string.
             ResultDesc:
               type: string
@@ -1190,11 +1196,11 @@ components:
           enum: [BusinessPayBill, BusinessBuyGoods]
         SenderIdentifierType:
           type: string
-          const: "4"
+          enum: ["4"]
           description: '"4" for a shortcode.'
         RecieverIdentifierType:
           type: string
-          const: "4"
+          enum: ["4"]
           description: Spelled this way by Daraja.
         Amount:
           type: integer
@@ -1239,7 +1245,7 @@ components:
           $ref: "#/components/schemas/SecurityCredential"
         CommandID:
           type: string
-          const: TransactionReversal
+          enum: [TransactionReversal]
         TransactionID:
           type: string
           description: The M-PESA receipt of the payment to reverse.
@@ -1250,7 +1256,7 @@ components:
           $ref: "#/components/schemas/ShortCode"
         RecieverIdentifierType:
           type: string
-          const: "11"
+          enum: ["11"]
           description: '"11" for a reversal. Spelled this way by Daraja.'
         ResultURL:
           $ref: "#/components/schemas/HttpsUrl"
@@ -1281,7 +1287,7 @@ components:
           $ref: "#/components/schemas/SecurityCredential"
         CommandID:
           type: string
-          const: TransactionStatusQuery
+          enum: [TransactionStatusQuery]
         TransactionID:
           type: string
           description: The M-PESA receipt. Required unless you send `OriginatorConversationID`.
@@ -1323,7 +1329,7 @@ components:
           $ref: "#/components/schemas/SecurityCredential"
         CommandID:
           type: string
-          const: AccountBalance
+          enum: [AccountBalance]
         PartyA:
           $ref: "#/components/schemas/ShortCode"
         IdentifierType:

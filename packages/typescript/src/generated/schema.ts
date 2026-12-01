@@ -470,12 +470,12 @@ export interface components {
             CommandID: "BusinessPayBill" | "BusinessBuyGoods";
             /**
              * @description "4" for a shortcode.
-             * @constant
+             * @enum {string}
              */
             SenderIdentifierType: "4";
             /**
              * @description Spelled this way by Daraja.
-             * @constant
+             * @enum {string}
              */
             RecieverIdentifierType: "4";
             Amount: number;
@@ -491,7 +491,7 @@ export interface components {
         ReversalRequest: {
             Initiator: components["schemas"]["InitiatorName"];
             SecurityCredential: components["schemas"]["SecurityCredential"];
-            /** @constant */
+            /** @enum {string} */
             CommandID: "TransactionReversal";
             /** @description The M-PESA receipt of the payment to reverse. */
             TransactionID: string;
@@ -499,7 +499,7 @@ export interface components {
             ReceiverParty: components["schemas"]["ShortCode"];
             /**
              * @description "11" for a reversal. Spelled this way by Daraja.
-             * @constant
+             * @enum {string}
              */
             RecieverIdentifierType: "11";
             ResultURL: components["schemas"]["HttpsUrl"];
@@ -511,7 +511,7 @@ export interface components {
         TransactionStatusRequest: {
             Initiator: components["schemas"]["InitiatorName"];
             SecurityCredential: components["schemas"]["SecurityCredential"];
-            /** @constant */
+            /** @enum {string} */
             CommandID: "TransactionStatusQuery";
             /** @description The M-PESA receipt. Required unless you send `OriginatorConversationID`. */
             TransactionID?: string;
@@ -532,7 +532,7 @@ export interface components {
         AccountBalanceRequest: {
             Initiator: components["schemas"]["InitiatorName"];
             SecurityCredential: components["schemas"]["SecurityCredential"];
-            /** @constant */
+            /** @enum {string} */
             CommandID: "AccountBalance";
             PartyA: components["schemas"]["ShortCode"];
             /** @enum {string} */

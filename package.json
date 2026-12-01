@@ -12,7 +12,7 @@
   },
   "scripts": {
     "lint:spec": "spectral lint spec/daraja.openapi.yaml --fail-severity=warn",
-    "generate": "openapi-typescript spec/daraja.openapi.yaml -o packages/typescript/src/generated/schema.ts",
+    "generate": "openapi-typescript spec/daraja.openapi.yaml -o packages/typescript/src/generated/schema.ts && cp spec/daraja.openapi.yaml packages/swift/Sources/Daraja/openapi.yaml",
     "build": "npm run build -w packages/mock && npm run build -w packages/typescript",
     "test": "vitest run",
     "test:contract": "vitest run --config contract/vitest.config.ts",
