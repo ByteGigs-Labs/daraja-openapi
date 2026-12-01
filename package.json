@@ -2,7 +2,7 @@
   "name": "daraja-openapi",
   "private": true,
   "description": "A verified OpenAPI spec for Safaricom's Daraja (M-PESA) API, with generated SDKs and a mock server.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
     "packages/*"
