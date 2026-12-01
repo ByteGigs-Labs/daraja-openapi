@@ -7,6 +7,13 @@ updates:
     groups:
       dev-tools:
         dependency-type: development
+    ignore:
+      # openapi-typescript supports TypeScript 5 only; revisit when it supports 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Types must match the oldest Node version we support (engines: >=20).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
