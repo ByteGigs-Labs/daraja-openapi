@@ -73,6 +73,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mpesa/c2b/v2/registerurl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register C2B confirmation and validation URLs
+         * @description Tells M-PESA where to send customer payments made to your paybill or till
+         *     from the M-PESA menu or app. Validation is off unless Safaricom enables it for
+         *     your shortcode; `ResponseType` decides what happens if your validation URL
+         *     does not answer. In production a shortcode's URLs can be registered once;
+         *     changing them needs Safaricom's help. Daraja refuses URLs that contain words
+         *     such as `mpesa`, `safaricom`, `exec`, `cmd` or `sql`, so keep them out of
+         *     your paths. Daraja spells the response field `OriginatorCoversationID`,
+         *     without the second "n".
+         */
+        post: operations["c2bRegisterUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/c2b/v2/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate a customer payment (sandbox only)
+         * @description Makes the sandbox send your confirmation (and validation) callbacks as if a
+         *     customer had paid. Not available in production.
+         */
+        post: operations["c2bSimulate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/b2c/v3/paymentrequest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send money from your shortcode to a customer
+         * @description Pays a customer's M-PESA account: salaries, refunds, winnings, loan
+         *     disbursements. Needs a B2C shortcode and an API initiator. The result
+         *     arrives later at `ResultURL`; a timeout at `QueueTimeOutURL`.
+         *     `OriginatorConversationID` is yours: reuse it when retrying so you can match
+         *     results and avoid paying twice.
+         */
+        post: operations["b2cPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/b2b/v1/paymentrequest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay another business's paybill or till
+         * @description Moves money from your shortcode to another business: a supplier's paybill
+         *     (`BusinessPayBill`) or till (`BusinessBuyGoods`). The result arrives at
+         *     `ResultURL`. Daraja spells `RecieverIdentifierType` this way.
+         */
+        post: operations["b2bPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/reversal/v1/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a customer payment
+         * @description Asks M-PESA to reverse a payment your shortcode received, identified by its
+         *     receipt (`TransactionID`). Only the full amount can be reversed. The result
+         *     arrives at `ResultURL`.
+         */
+        post: operations["reversal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/transactionstatus/v1/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up an M-PESA transaction
+         * @description Returns the details of a transaction by its receipt (`TransactionID`), or by
+         *     `OriginatorConversationID` for a B2C payment whose receipt you never got. Use
+         *     it to confirm C2B payments and to recover lost results. The answer arrives at
+         *     `ResultURL`, not in the response.
+         */
+        post: operations["transactionStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/accountbalance/v1/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read your shortcode's balances
+         * @description Requests the balances of your shortcode's accounts. They arrive at
+         *     `ResultURL` in the `AccountBalance` result parameter, as
+         *     `Name|Currency|Amount|Reserved|Uncleared|Locked` groups separated by `&`.
+         */
+        post: operations["accountBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mpesa/qrcode/v1/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate an M-PESA payment QR code
+         * @description Returns a QR code that customers scan in the M-PESA app to pay a fixed amount
+         *     to your paybill, till, agent or phone number. `QRCode` is a base64 PNG.
+         */
+        post: operations["dynamicQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -176,8 +358,229 @@ export interface components {
                 };
             };
         };
+        /** Format: uri */
+        HttpsUrl: string;
+        /** @description The API operator created on the M-PESA org portal. `testapi` in the sandbox. */
+        InitiatorName: string;
+        /**
+         * @description The initiator's password encrypted with Safaricom's public certificate
+         *     (RSA, PKCS #1 v1.5 padding), base64-encoded. The sandbox and production use
+         *     different certificates.
+         */
+        SecurityCredential: string;
+        Remarks: string;
+        AsyncAccepted: {
+            ConversationID: string;
+            OriginatorConversationID: string;
+            /** @description "0" means Daraja queued the request. The outcome comes to `ResultURL`. */
+            ResponseCode: string;
+            ResponseDescription: string;
+        };
+        KeyValue: {
+            Key: string;
+            Value?: string | number;
+        };
+        AsyncResult: {
+            Result: {
+                ResultType: number;
+                /** @description 0 means success. Some APIs send it as a string. */
+                ResultCode: number | string;
+                ResultDesc: string;
+                OriginatorConversationID: string;
+                ConversationID: string;
+                TransactionID?: string;
+                ResultParameters?: {
+                    /** @description One item or a list, depending on the API. */
+                    ResultParameter?: components["schemas"]["KeyValue"][] | components["schemas"]["KeyValue"];
+                };
+                ReferenceData?: {
+                    ReferenceItem?: components["schemas"]["KeyValue"][] | components["schemas"]["KeyValue"];
+                };
+            };
+        };
+        C2bRegisterUrlRequest: {
+            ShortCode: components["schemas"]["ShortCode"];
+            /**
+             * @description What M-PESA does when your validation URL doesn't answer in time.
+             * @enum {string}
+             */
+            ResponseType: "Completed" | "Cancelled";
+            ConfirmationURL: components["schemas"]["HttpsUrl"];
+            ValidationURL: components["schemas"]["HttpsUrl"];
+        };
+        C2bRegisterUrlResponse: {
+            /** @description Spelled this way by Daraja. */
+            OriginatorCoversationID?: string;
+            ResponseCode: string;
+            ResponseDescription: string;
+        };
+        C2bSimulateRequest: {
+            ShortCode: components["schemas"]["ShortCode"];
+            /** @enum {string} */
+            CommandID: "CustomerPayBillOnline" | "CustomerBuyGoodsOnline";
+            Amount: number;
+            Msisdn: components["schemas"]["Msisdn"];
+            /** @description The account number. Leave out for a till. */
+            BillRefNumber?: string;
+        };
+        C2bTransaction: {
+            TransactionType: string;
+            /** @description The M-PESA receipt. */
+            TransID: string;
+            TransTime: components["schemas"]["Timestamp"];
+            /** @description Amount as a decimal string, e.g. `"250.00"`. */
+            TransAmount: string;
+            BusinessShortCode: string;
+            BillRefNumber?: string;
+            InvoiceNumber?: string;
+            OrgAccountBalance?: string;
+            ThirdPartyTransID?: string;
+            /** @description The payer's number. Recent Daraja versions mask or hash it. */
+            MSISDN?: string;
+            FirstName?: string;
+            MiddleName?: string;
+            LastName?: string;
+        };
+        C2bValidationResponse: {
+            /** @description "0" accepts. Rejection codes include `C2B00011` (invalid MSISDN), `C2B00012` (invalid account number), `C2B00013` (invalid amount) and `C2B00016` (other). */
+            ResultCode: string;
+            ResultDesc: string;
+        };
+        B2cRequest: {
+            /** @description Your unique ID for this payment. Reuse it on retries. */
+            OriginatorConversationID: string;
+            InitiatorName: components["schemas"]["InitiatorName"];
+            SecurityCredential: components["schemas"]["SecurityCredential"];
+            /** @enum {string} */
+            CommandID: "SalaryPayment" | "BusinessPayment" | "PromotionPayment";
+            /** @description Whole shillings. M-PESA's B2C minimum is KES 10. */
+            Amount: number;
+            PartyA: components["schemas"]["ShortCode"];
+            PartyB: components["schemas"]["Msisdn"];
+            Remarks: components["schemas"]["Remarks"];
+            QueueTimeOutURL: components["schemas"]["HttpsUrl"];
+            ResultURL: components["schemas"]["HttpsUrl"];
+            /** @description Optional. Spelled this way by Daraja. */
+            Occassion?: string;
+        };
+        B2bRequest: {
+            Initiator: components["schemas"]["InitiatorName"];
+            SecurityCredential: components["schemas"]["SecurityCredential"];
+            /** @enum {string} */
+            CommandID: "BusinessPayBill" | "BusinessBuyGoods";
+            /**
+             * @description "4" for a shortcode.
+             * @constant
+             */
+            SenderIdentifierType: "4";
+            /**
+             * @description Spelled this way by Daraja.
+             * @constant
+             */
+            RecieverIdentifierType: "4";
+            Amount: number;
+            PartyA: components["schemas"]["ShortCode"];
+            PartyB: components["schemas"]["ShortCode"];
+            AccountReference: string;
+            Requester?: components["schemas"]["Msisdn"];
+            Remarks: components["schemas"]["Remarks"];
+            QueueTimeOutURL: components["schemas"]["HttpsUrl"];
+            ResultURL: components["schemas"]["HttpsUrl"];
+            Occassion?: string;
+        };
+        ReversalRequest: {
+            Initiator: components["schemas"]["InitiatorName"];
+            SecurityCredential: components["schemas"]["SecurityCredential"];
+            /** @constant */
+            CommandID: "TransactionReversal";
+            /** @description The M-PESA receipt of the payment to reverse. */
+            TransactionID: string;
+            Amount: number;
+            ReceiverParty: components["schemas"]["ShortCode"];
+            /**
+             * @description "11" for a reversal. Spelled this way by Daraja.
+             * @constant
+             */
+            RecieverIdentifierType: "11";
+            ResultURL: components["schemas"]["HttpsUrl"];
+            QueueTimeOutURL: components["schemas"]["HttpsUrl"];
+            Remarks: components["schemas"]["Remarks"];
+            Occasion?: string;
+        };
+        /** @description Send `TransactionID`, or `OriginatorConversationID` for a B2C payment whose receipt you never got. */
+        TransactionStatusRequest: {
+            Initiator: components["schemas"]["InitiatorName"];
+            SecurityCredential: components["schemas"]["SecurityCredential"];
+            /** @constant */
+            CommandID: "TransactionStatusQuery";
+            /** @description The M-PESA receipt. Required unless you send `OriginatorConversationID`. */
+            TransactionID?: string;
+            /** @description The ID you gave a B2C payment, when you have no receipt. */
+            OriginatorConversationID?: string;
+            /** @description Your shortcode, or a phone number for `IdentifierType` "1". */
+            PartyA: string;
+            /**
+             * @description "1" phone number, "2" till, "4" shortcode.
+             * @enum {string}
+             */
+            IdentifierType: "1" | "2" | "4";
+            ResultURL: components["schemas"]["HttpsUrl"];
+            QueueTimeOutURL: components["schemas"]["HttpsUrl"];
+            Remarks: components["schemas"]["Remarks"];
+            Occasion?: string;
+        };
+        AccountBalanceRequest: {
+            Initiator: components["schemas"]["InitiatorName"];
+            SecurityCredential: components["schemas"]["SecurityCredential"];
+            /** @constant */
+            CommandID: "AccountBalance";
+            PartyA: components["schemas"]["ShortCode"];
+            /** @enum {string} */
+            IdentifierType: "2" | "4";
+            Remarks: components["schemas"]["Remarks"];
+            QueueTimeOutURL: components["schemas"]["HttpsUrl"];
+            ResultURL: components["schemas"]["HttpsUrl"];
+        };
+        DynamicQrRequest: {
+            MerchantName: string;
+            /** @description The account number or reference shown to the customer. */
+            RefNo: string;
+            Amount: number;
+            /**
+             * @description `BG` buy goods (till), `WA` agent withdrawal, `PB` paybill, `SM` send money to a phone number, `SB` send to a business.
+             * @enum {string}
+             */
+            TrxCode: "BG" | "WA" | "PB" | "SM" | "SB";
+            /** @description The till, agent, paybill or phone number to pay. */
+            CPI: string;
+            /** @description Width and height of the image in pixels, as a string. */
+            Size: string;
+        };
+        DynamicQrResponse: {
+            ResponseCode: string;
+            RequestID?: string;
+            ResponseDescription: string;
+            QRCode: string;
+        };
     };
     responses: {
+        /** @description Daraja queued the request. This is not the outcome: that arrives at `ResultURL`. */
+        AsyncAccepted: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "ConversationID": "AG_20261201_2010325b025970fbc403",
+                 *       "OriginatorConversationID": "6f2b8c1e-3c1d-4a8e-9a55-0d1bc7a2f001",
+                 *       "ResponseCode": "0",
+                 *       "ResponseDescription": "Accept the service request successfully."
+                 *     }
+                 */
+                "application/json": components["schemas"]["AsyncAccepted"];
+            };
+        };
         /**
          * @description Daraja's gateway is rate-limiting this app. Observed in the sandbox for an STK Push
          *     Query sent seconds after the STK Push (2026-12-01). The body does not follow the
@@ -191,7 +594,11 @@ export interface components {
             };
             content?: never;
         };
-        /** @description Daraja rejected the request. */
+        /**
+         * @description Daraja rejected the request. An HTTP 401 with "Invalid API call as no apiproduct
+         *     match found" means your Daraja app does not have this API product enabled:
+         *     add it to the app on the Daraja portal, then request a new access token.
+         */
         Error: {
             headers: {
                 [name: string]: unknown;
@@ -340,6 +747,302 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             429: components["responses"]["RateLimited"];
+            500: components["responses"]["Error"];
+        };
+    };
+    c2bRegisterUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "ShortCode": "600984",
+                 *       "ResponseType": "Completed",
+                 *       "ConfirmationURL": "https://example.com/payments/c2b/confirmation",
+                 *       "ValidationURL": "https://example.com/payments/c2b/validation"
+                 *     }
+                 */
+                "application/json": components["schemas"]["C2bRegisterUrlRequest"];
+            };
+        };
+        responses: {
+            /** @description The URLs were registered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "OriginatorCoversationID": "7619-37765134-1",
+                     *       "ResponseCode": "0",
+                     *       "ResponseDescription": "success"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["C2bRegisterUrlResponse"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    c2bSimulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "ShortCode": "600984",
+                 *       "CommandID": "CustomerPayBillOnline",
+                 *       "Amount": 250,
+                 *       "Msisdn": "254708374149",
+                 *       "BillRefNumber": "INV-1001"
+                 *     }
+                 */
+                "application/json": components["schemas"]["C2bSimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description The simulated payment was accepted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "OriginatorCoversationID": "53e3-4aa8-9fe0-8fb5e4092cdd3405976",
+                     *       "ResponseCode": "0",
+                     *       "ResponseDescription": "Accept the service request successfully."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["C2bRegisterUrlResponse"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    b2cPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "OriginatorConversationID": "6f2b8c1e-3c1d-4a8e-9a55-0d1bc7a2f001",
+                 *       "InitiatorName": "testapi",
+                 *       "SecurityCredential": "EsJocK7+NjqZPC3I3EO+TbvS+xVb9TymWwaKABoaZr/Z/n0UysSs..",
+                 *       "CommandID": "BusinessPayment",
+                 *       "Amount": 100,
+                 *       "PartyA": "600996",
+                 *       "PartyB": "254708374149",
+                 *       "Remarks": "Refund INV-1001",
+                 *       "QueueTimeOutURL": "https://example.com/mpesa/b2c/timeout",
+                 *       "ResultURL": "https://example.com/mpesa/b2c/result",
+                 *       "Occassion": "Refund"
+                 *     }
+                 */
+                "application/json": components["schemas"]["B2cRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AsyncAccepted"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    b2bPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "Initiator": "testapi",
+                 *       "SecurityCredential": "EsJocK7+NjqZPC3I3EO+TbvS+xVb9TymWwaKABoaZr/Z/n0UysSs..",
+                 *       "CommandID": "BusinessPayBill",
+                 *       "SenderIdentifierType": "4",
+                 *       "RecieverIdentifierType": "4",
+                 *       "Amount": 1000,
+                 *       "PartyA": "600992",
+                 *       "PartyB": "600000",
+                 *       "AccountReference": "SUP-2201",
+                 *       "Requester": "254708374149",
+                 *       "Remarks": "Stock for December",
+                 *       "QueueTimeOutURL": "https://example.com/mpesa/b2b/timeout",
+                 *       "ResultURL": "https://example.com/mpesa/b2b/result"
+                 *     }
+                 */
+                "application/json": components["schemas"]["B2bRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AsyncAccepted"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    reversal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "Initiator": "testapi",
+                 *       "SecurityCredential": "EsJocK7+NjqZPC3I3EO+TbvS+xVb9TymWwaKABoaZr/Z/n0UysSs..",
+                 *       "CommandID": "TransactionReversal",
+                 *       "TransactionID": "TKU3XXXXXX",
+                 *       "Amount": 250,
+                 *       "ReceiverParty": "600984",
+                 *       "RecieverIdentifierType": "11",
+                 *       "ResultURL": "https://example.com/mpesa/reversal/result",
+                 *       "QueueTimeOutURL": "https://example.com/mpesa/reversal/timeout",
+                 *       "Remarks": "Paid twice"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReversalRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AsyncAccepted"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    transactionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "Initiator": "testapi",
+                 *       "SecurityCredential": "EsJocK7+NjqZPC3I3EO+TbvS+xVb9TymWwaKABoaZr/Z/n0UysSs..",
+                 *       "CommandID": "TransactionStatusQuery",
+                 *       "TransactionID": "TKU3XXXXXX",
+                 *       "PartyA": "600984",
+                 *       "IdentifierType": "4",
+                 *       "ResultURL": "https://example.com/mpesa/status/result",
+                 *       "QueueTimeOutURL": "https://example.com/mpesa/status/timeout",
+                 *       "Remarks": "Confirm payment"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TransactionStatusRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AsyncAccepted"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    accountBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "Initiator": "testapi",
+                 *       "SecurityCredential": "EsJocK7+NjqZPC3I3EO+TbvS+xVb9TymWwaKABoaZr/Z/n0UysSs..",
+                 *       "CommandID": "AccountBalance",
+                 *       "PartyA": "600984",
+                 *       "IdentifierType": "4",
+                 *       "Remarks": "Daily balance",
+                 *       "QueueTimeOutURL": "https://example.com/mpesa/balance/timeout",
+                 *       "ResultURL": "https://example.com/mpesa/balance/result"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AccountBalanceRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AsyncAccepted"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            500: components["responses"]["Error"];
+        };
+    };
+    dynamicQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "MerchantName": "Mama Mboga Online",
+                 *       "RefNo": "INV-1001",
+                 *       "Amount": 250,
+                 *       "TrxCode": "PB",
+                 *       "CPI": "174379",
+                 *       "Size": "300"
+                 *     }
+                 */
+                "application/json": components["schemas"]["DynamicQrRequest"];
+            };
+        };
+        responses: {
+            /** @description The QR code. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "ResponseCode": "AG_20191219_000043fdf61864fe9ff5",
+                     *       "RequestID": "16738-27456357-1",
+                     *       "ResponseDescription": "QR Code Successfully Generated.",
+                     *       "QRCode": "iVBORw0KGgoAAAANSUhEUgAAASwAAAEsAQAAAABRBrPYAAAD"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DynamicQrResponse"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
             500: components["responses"]["Error"];
         };
     };

@@ -9,11 +9,15 @@ import {
   stkPassword,
 } from "./helpers.js";
 import { describeStkResult } from "./results.js";
+import { securityCredential } from "./credential.js";
 
 type Schemas = components["schemas"];
 export type StkPushRequest = Schemas["StkPushRequest"];
 export type StkPushResponse = Schemas["StkPushResponse"];
 export type StkPushQueryResponse = Schemas["StkPushQueryResponse"];
+export type AsyncAccepted = Schemas["AsyncAccepted"];
+export type C2bRegisterUrlResponse = Schemas["C2bRegisterUrlResponse"];
+export type DynamicQrResponse = Schemas["DynamicQrResponse"];
 
 export const BASE_URLS = {
   sandbox: "https://sandbox.safaricom.co.ke",
@@ -29,6 +33,15 @@ export interface DarajaOptions {
   /** Default paybill or till and its Lipa na M-PESA passkey. Can be overridden per call. */
   shortCode?: string;
   passkey?: string;
+  /**
+   * For B2C, B2B, reversal, transaction status and account balance: the API
+   * initiator and either its password plus Safaricom's certificate, or a
+   * `securityCredential` you computed already.
+   */
+  initiatorName?: string;
+  initiatorPassword?: string;
+  certificate?: string | Buffer;
+  securityCredential?: string;
   /** Milliseconds before a request is abandoned. Default 30 seconds. */
   timeoutMs?: number;
   fetch?: typeof fetch;
@@ -60,6 +73,91 @@ export type StkStatus =
   | { state: "pending" }
   | { state: "paid"; resultCode: 0; resultDesc: string; raw: StkPushQueryResponse }
   | { state: "failed"; resultCode: number; resultDesc: string; meaning: string; raw: StkPushQueryResponse };
+
+/** Where Daraja sends the outcome of an asynchronous request. */
+export interface ResultUrls {
+  resultUrl: string;
+  /** Where M-PESA reports a request that timed out in its queue. */
+  timeoutUrl: string;
+}
+
+export interface B2cInput extends ResultUrls {
+  /** Your unique ID for this payment. Reuse it when retrying, so you never pay twice. */
+  originatorConversationId: string;
+  amount: number;
+  phone: string;
+  remarks: string;
+  /** Default "BusinessPayment". */
+  commandId?: "SalaryPayment" | "BusinessPayment" | "PromotionPayment";
+  occasion?: string;
+  shortCode?: string;
+}
+
+export interface B2bInput extends ResultUrls {
+  amount: number;
+  /** The paybill or till you are paying. */
+  to: string;
+  /** "paybill" (default) or "till". */
+  type?: "paybill" | "till";
+  accountReference: string;
+  remarks: string;
+  /** The customer on whose behalf you pay, if any. */
+  requester?: string;
+  shortCode?: string;
+}
+
+export interface ReversalInput extends ResultUrls {
+  /** The M-PESA receipt of the payment to reverse. */
+  transactionId: string;
+  amount: number;
+  remarks: string;
+  occasion?: string;
+  shortCode?: string;
+}
+
+export type TransactionStatusInput = ResultUrls & {
+  remarks: string;
+  shortCode?: string;
+  occasion?: string;
+} & ({ transactionId: string; originatorConversationId?: undefined } | { originatorConversationId: string; transactionId?: undefined });
+
+export interface AccountBalanceInput extends ResultUrls {
+  remarks: string;
+  shortCode?: string;
+  /** "shortcode" (default) or "till". */
+  type?: "shortcode" | "till";
+}
+
+export interface C2bRegisterInput {
+  confirmationUrl: string;
+  validationUrl: string;
+  /** What M-PESA does if your validation URL doesn't answer in time. Default "Completed". */
+  onValidationTimeout?: "Completed" | "Cancelled";
+  shortCode?: string;
+}
+
+export interface C2bSimulateInput {
+  amount: number;
+  phone: string;
+  /** The account number for a paybill. Leave out for a till. */
+  accountReference?: string;
+  type?: "paybill" | "till";
+  shortCode?: string;
+}
+
+export interface DynamicQrInput {
+  merchantName: string;
+  reference: string;
+  amount: number;
+  /** What the QR pays: a till, agent, paybill, phone number or business. */
+  type: "till" | "agent" | "paybill" | "phone" | "business";
+  /** The till, agent, paybill or phone number to pay. */
+  to: string;
+  /** Pixels. Default 300. */
+  size?: number;
+}
+
+const QR_CODES = { till: "BG", agent: "WA", paybill: "PB", phone: "SM", business: "SB" } as const;
 
 const REFRESH_MARGIN_MS = 60_000;
 
@@ -100,7 +198,11 @@ export class Daraja {
 
   /** Never print credentials, even by accident. */
   toJSON() {
-    return { baseUrl: this.baseUrl, shortCode: this.options.shortCode ?? null };
+    return {
+      baseUrl: this.baseUrl,
+      shortCode: this.options.shortCode ?? null,
+      initiatorName: this.options.initiatorName ?? null,
+    };
   }
 
   /** A cached access token, refreshed a minute before it expires. Concurrent callers share one request. */
@@ -203,6 +305,187 @@ export class Daraja {
       if (status.state !== "pending" || Date.now() + wait > deadline) return status;
       await sleep(wait);
     }
+  }
+
+  /** Registers where M-PESA sends customer payments made to your shortcode. */
+  async c2bRegisterUrls(input: C2bRegisterInput): Promise<C2bRegisterUrlResponse> {
+    const shortCode = this.shortCode(input.shortCode);
+    return this.post("/mpesa/c2b/v2/registerurl", {
+      ShortCode: shortCode,
+      ResponseType: input.onValidationTimeout ?? "Completed",
+      ConfirmationURL: this.url("confirmationUrl", input.confirmationUrl),
+      ValidationURL: this.url("validationUrl", input.validationUrl),
+    } satisfies Schemas["C2bRegisterUrlRequest"]);
+  }
+
+  /** Sandbox only: makes Daraja send your C2B callbacks as if a customer paid. */
+  async c2bSimulate(input: C2bSimulateInput): Promise<C2bRegisterUrlResponse> {
+    if (new URL(this.baseUrl).hostname === new URL(BASE_URLS.production).hostname) {
+      throw new DarajaValidationError("environment", "C2B simulate works only in the sandbox");
+    }
+    const body: Schemas["C2bSimulateRequest"] = {
+      ShortCode: this.shortCode(input.shortCode),
+      CommandID: input.type === "till" ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline",
+      Amount: this.amount(input.amount),
+      Msisdn: normalizePhone(input.phone),
+    };
+    if (input.accountReference) body.BillRefNumber = requireLength("accountReference", input.accountReference, 20);
+    return this.post("/mpesa/c2b/v2/simulate", body);
+  }
+
+  /**
+   * Pays a customer from your B2C shortcode. The outcome arrives at `resultUrl`:
+   * read it with `parseAsyncResult`. Not retried automatically.
+   */
+  async b2cPayment(input: B2cInput): Promise<AsyncAccepted> {
+    const body: Schemas["B2cRequest"] = {
+      OriginatorConversationID: requireLength("originatorConversationId", input.originatorConversationId, 64),
+      InitiatorName: this.initiatorName(),
+      SecurityCredential: this.securityCredential(),
+      CommandID: input.commandId ?? "BusinessPayment",
+      Amount: this.amount(input.amount, 10),
+      PartyA: this.shortCode(input.shortCode),
+      PartyB: normalizePhone(input.phone),
+      Remarks: this.remarks(input.remarks),
+      ...this.resultUrls(input),
+    };
+    if (input.occasion) body.Occassion = requireLength("occasion", input.occasion, 100);
+    return this.post("/mpesa/b2c/v3/paymentrequest", body);
+  }
+
+  /** Pays another business's paybill or till from your shortcode. */
+  async b2bPayment(input: B2bInput): Promise<AsyncAccepted> {
+    const body: Schemas["B2bRequest"] = {
+      Initiator: this.initiatorName(),
+      SecurityCredential: this.securityCredential(),
+      CommandID: input.type === "till" ? "BusinessBuyGoods" : "BusinessPayBill",
+      SenderIdentifierType: "4",
+      RecieverIdentifierType: "4",
+      Amount: this.amount(input.amount),
+      PartyA: this.shortCode(input.shortCode),
+      PartyB: requireShortCode("to", input.to),
+      AccountReference: requireLength("accountReference", input.accountReference, 13),
+      Remarks: this.remarks(input.remarks),
+      ...this.resultUrls(input),
+    };
+    if (input.requester) body.Requester = normalizePhone(input.requester);
+    return this.post("/mpesa/b2b/v1/paymentrequest", body);
+  }
+
+  /** Reverses a payment your shortcode received, by its M-PESA receipt. */
+  async reversal(input: ReversalInput): Promise<AsyncAccepted> {
+    const body: Schemas["ReversalRequest"] = {
+      Initiator: this.initiatorName(),
+      SecurityCredential: this.securityCredential(),
+      CommandID: "TransactionReversal",
+      TransactionID: requireLength("transactionId", input.transactionId, 20),
+      Amount: this.amount(input.amount),
+      ReceiverParty: this.shortCode(input.shortCode),
+      RecieverIdentifierType: "11",
+      Remarks: this.remarks(input.remarks),
+      ResultURL: this.resultUrls(input).ResultURL,
+      QueueTimeOutURL: this.resultUrls(input).QueueTimeOutURL,
+    };
+    if (input.occasion) body.Occasion = input.occasion;
+    return this.post("/mpesa/reversal/v1/request", body);
+  }
+
+  /** Looks up a transaction by receipt, or a B2C payment by your OriginatorConversationID. */
+  async transactionStatus(input: TransactionStatusInput): Promise<AsyncAccepted> {
+    const body: Schemas["TransactionStatusRequest"] = {
+      Initiator: this.initiatorName(),
+      SecurityCredential: this.securityCredential(),
+      CommandID: "TransactionStatusQuery",
+      PartyA: this.shortCode(input.shortCode),
+      IdentifierType: "4",
+      Remarks: this.remarks(input.remarks),
+      ...this.resultUrls(input),
+    };
+    if (input.transactionId) body.TransactionID = requireLength("transactionId", input.transactionId, 20);
+    else if (input.originatorConversationId) {
+      body.OriginatorConversationID = requireLength("originatorConversationId", input.originatorConversationId, 64);
+    } else throw new DarajaValidationError("transactionId", "or originatorConversationId is required");
+    if (input.occasion) body.Occasion = input.occasion;
+    return this.post("/mpesa/transactionstatus/v1/query", body);
+  }
+
+  /** Requests your shortcode's balances. Read them with `parseAccountBalance`. */
+  async accountBalance(input: AccountBalanceInput): Promise<AsyncAccepted> {
+    return this.post("/mpesa/accountbalance/v1/query", {
+      Initiator: this.initiatorName(),
+      SecurityCredential: this.securityCredential(),
+      CommandID: "AccountBalance",
+      PartyA: this.shortCode(input.shortCode),
+      IdentifierType: input.type === "till" ? "2" : "4",
+      Remarks: this.remarks(input.remarks),
+      ...this.resultUrls(input),
+    } satisfies Schemas["AccountBalanceRequest"]);
+  }
+
+  /** Generates a QR code customers scan in the M-PESA app. `QRCode` is a base64 PNG. */
+  async dynamicQr(input: DynamicQrInput): Promise<DynamicQrResponse> {
+    const code = QR_CODES[input.type];
+    if (!code) throw new DarajaValidationError("type", "must be till, agent, paybill, phone or business");
+    const size = input.size ?? 300;
+    if (!Number.isInteger(size) || size < 100 || size > 2000) {
+      throw new DarajaValidationError("size", "must be a whole number of pixels between 100 and 2000");
+    }
+    return this.post("/mpesa/qrcode/v1/generate", {
+      MerchantName: requireLength("merchantName", input.merchantName, 50),
+      RefNo: requireLength("reference", input.reference, 20),
+      Amount: this.amount(input.amount),
+      TrxCode: code,
+      CPI: input.type === "phone" ? normalizePhone(input.to) : requireShortCode("to", input.to),
+      Size: String(size),
+    } satisfies Schemas["DynamicQrRequest"]);
+  }
+
+  private async post<T>(path: string, body: unknown): Promise<T> {
+    return this.request<T>("POST", path, { authorization: `Bearer ${await this.accessToken()}`, body });
+  }
+
+  private shortCode(value?: string) {
+    return requireShortCode("shortCode", value ?? this.options.shortCode ?? "");
+  }
+
+  private amount(value: number, minimum = 1) {
+    if (!Number.isInteger(value) || value < minimum) {
+      throw new DarajaValidationError("amount", `must be a whole number of shillings, at least ${minimum}`);
+    }
+    return value;
+  }
+
+  private remarks(value: string) {
+    const text = requireLength("remarks", value, 100);
+    if (text.length < 2) throw new DarajaValidationError("remarks", "must be at least 2 characters");
+    return text;
+  }
+
+  private url(field: string, value: string) {
+    return requireCallbackUrl(value, this.allowsHttpCallbacks(), field);
+  }
+
+  private resultUrls(input: ResultUrls) {
+    return { ResultURL: this.url("resultUrl", input.resultUrl), QueueTimeOutURL: this.url("timeoutUrl", input.timeoutUrl) };
+  }
+
+  private initiatorName() {
+    if (!this.options.initiatorName) throw new DarajaValidationError("initiatorName", "is required for this API");
+    return this.options.initiatorName;
+  }
+
+  private cachedCredential: string | null = null;
+
+  private securityCredential() {
+    if (this.options.securityCredential) return this.options.securityCredential;
+    if (!this.options.initiatorPassword || !this.options.certificate) {
+      throw new DarajaValidationError(
+        "securityCredential",
+        "set securityCredential, or initiatorPassword and Safaricom's certificate, on the client",
+      );
+    }
+    this.cachedCredential ??= securityCredential(this.options.initiatorPassword, this.options.certificate);
+    return this.cachedCredential;
   }
 
   private credentials(shortCode?: string, passkey?: string) {

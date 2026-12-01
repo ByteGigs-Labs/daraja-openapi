@@ -6,7 +6,7 @@ Safaricom doesn't publish a machine-readable description of Daraja, so every M-P
 
 | Package | What it is |
 |---|---|
-| [`spec/daraja.openapi.yaml`](spec/daraja.openapi.yaml) | The spec: OAuth, M-PESA Express (STK Push), STK Push Query and the callback body |
+| [`spec/daraja.openapi.yaml`](spec/daraja.openapi.yaml) | The spec: OAuth, M-PESA Express (STK Push and Query), C2B, B2C, B2B, reversal, transaction status, account balance and Dynamic QR, with every callback body |
 | [`@bytegigs/daraja`](packages/typescript) | TypeScript client for Node.js 20+, no runtime dependencies |
 | [`@bytegigs/daraja-mock`](packages/mock) | A local Daraja that sends STK callbacks, with test numbers for every outcome |
 | [`actions/daraja-mock`](actions/daraja-mock) | The mock as a GitHub Action, for testing M-PESA code in CI with no sandbox keys |
@@ -71,6 +71,50 @@ const status = await daraja.waitForStkResult({ checkoutRequestId, timeoutMs: 90_
 
 Don't query straight after the push. The nightly sandbox run found that Daraja answers **HTTP 429** to an STK Push Query sent seconds after the STK Push. `waitForStkResult` waits before its first query and backs off on 429. If you call `stkQuery` yourself, check `error.isRateLimited` and `error.retryAfterMs`.
 
+## Paying out, and the other APIs
+
+B2C, B2B, reversal, transaction status and account balance act as your API
+*initiator*. Give the client the initiator name, its password and Safaricom's
+certificate (sandbox and production certificates differ; download them from the
+Daraja portal). The SDK encrypts the password into Daraja's `SecurityCredential`;
+the password never leaves your server.
+
+```ts
+const daraja = new Daraja({
+  consumerKey, consumerSecret, environment: "sandbox", shortCode: "600996",
+  initiatorName: "testapi",
+  initiatorPassword: process.env.DARAJA_INITIATOR_PASSWORD,
+  certificate: readFileSync("SandboxCertificate.cer"),
+});
+
+// Refund a customer. Reuse the ID on retries so you never pay twice.
+await daraja.b2cPayment({
+  originatorConversationId: "refund-order-77",
+  amount: 150,
+  phone: "0708 374 149",
+  remarks: "Refund order 77",
+  resultUrl: "https://your-app.example/daraja/result",
+  timeoutUrl: "https://your-app.example/daraja/timeout",
+});
+
+// Later, at resultUrl:
+const result = parseAsyncResult(req.body);
+if (result?.ok) markRefunded(result.originatorConversationId, result.transactionId);
+```
+
+These APIs answer at `resultUrl`, not in the response. `parseAsyncResult` reads
+any of them; `parseAccountBalance` turns the balance string into numbers, and
+`parseC2bTransaction` reads C2B confirmations. Dynamic QR answers straight away
+with a base64 PNG.
+
+| Operation | Method | Verified against the sandbox |
+|---|---|---|
+| STK Push, STK Push Query | `stkPush`, `stkQuery`, `waitForStkResult` | ✅ |
+| Dynamic QR | `dynamicQr` | pending |
+| C2B register URLs, simulate | `c2bRegisterUrls`, `c2bSimulate` | pending |
+| B2C, B2B | `b2cPayment`, `b2bPayment` | pending |
+| Reversal, transaction status, account balance | `reversal`, `transactionStatus`, `accountBalance` | pending |
+
 ## Testing without the sandbox
 
 The mock behaves like Daraja and then sends the STK callback to your app, which the real sandbox can't do in CI. The phone number picks the outcome:
@@ -83,6 +127,11 @@ The mock behaves like Daraja and then sends the STK callback to your app, which 
 | `254700000004` | Wrong PIN (`2001`) |
 | `254700000005` | Paid, but **the callback is never sent**, to test your reconciliation |
 | any other valid number | Paid |
+
+The mock also serves every other operation and sends their results to your
+`ResultURL`. Paid STK, C2B and B2C transactions get receipts that transaction status
+and reversal can find. For B2C, `254700000002` fails with insufficient funds and
+`254700000005` times out in the queue (only `QueueTimeOutURL` is called).
 
 **Locally:**
 
@@ -130,7 +179,7 @@ npm run test:contract   # against the real sandbox; needs DARAJA_* variables
 
 ## Roadmap
 
-- **Spec:** C2B, B2C, B2B, reversal, transaction status, account balance and Dynamic QR.
+- **Spec:** Bill Manager, Ratiba (standing orders) and the B2C account top-up.
 - **Generated clients:** PHP, Python, Kotlin, and Swift (swift-openapi-generator with AsyncHTTPClient, Swift 6).
 
 ## Security
