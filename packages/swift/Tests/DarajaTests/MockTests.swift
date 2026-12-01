@@ -25,7 +25,7 @@ struct MockTests {
         #expect(try await daraja.accessToken() == a)
     }
 
-    @Test func wrongCredentialsAreRejected() async {
+    @Test func wrongCredentialsAreRejected() async throws {
         let wrong = try DarajaClient(consumerKey: "nope", consumerSecret: "nope", baseURL: daraja.baseURL)
         await #expect(throws: DarajaError.self) { try await wrong.accessToken() }
     }
