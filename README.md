@@ -1,6 +1,8 @@
 # daraja-openapi
 
-**A verified OpenAPI spec for Safaricom's Daraja (M-PESA) API, a typed TypeScript client generated from it, and a mock that sends real callbacks, for local tests and CI.**
+**Docs and API reference: https://bytegigs-labs.github.io/daraja-openapi/**
+
+**A verified OpenAPI spec for Safaricom's Daraja (M-PESA) API, clients for TypeScript, Python, PHP, Kotlin and Swift, and a mock that sends real callbacks, for local tests and CI.**
 
 Safaricom doesn't publish a machine-readable description of Daraja, so every M-PESA library re-reads the docs and guesses. This project writes the API down once, as an OpenAPI 3.1 spec, checks it against the Daraja sandbox every night, and generates clients from it. When Daraja changes, the spec changes, and every client follows.
 
@@ -114,10 +116,10 @@ with a base64 PNG.
 | Operation | Method | Verified against the sandbox |
 |---|---|---|
 | STK Push, STK Push Query | `stkPush`, `stkQuery`, `waitForStkResult` | ✅ |
-| Dynamic QR | `dynamicQr` | pending |
-| C2B register URLs, simulate | `c2bRegisterUrls`, `c2bSimulate` | pending |
-| B2C, B2B | `b2cPayment`, `b2bPayment` | pending |
-| Reversal, transaction status, account balance | `reversal`, `transactionStatus`, `accountBalance` | pending |
+| Dynamic QR | `dynamicQr` | ✅ |
+| C2B register URLs, simulate | `c2bRegisterUrls`, `c2bSimulate` | ✅ |
+| B2C, B2B | `b2cPayment`, `b2bPayment` | ✅ |
+| Reversal, transaction status, account balance | `reversal`, `transactionStatus`, `accountBalance` | ✅ |
 
 ## Testing without the sandbox
 

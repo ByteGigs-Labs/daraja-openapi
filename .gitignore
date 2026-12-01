@@ -24,3 +24,6 @@ dist/
 packages/kotlin/.gradle/
 packages/kotlin/build/
 .kotlin/
+
+# Docs build
+site/
