@@ -88,8 +88,10 @@ export interface paths {
          *     from the M-PESA menu or app. Validation is off unless Safaricom enables it for
          *     your shortcode; `ResponseType` decides what happens if your validation URL
          *     does not answer. In production a shortcode's URLs can be registered once;
-         *     changing them needs Safaricom's help. Daraja spells the response field
-         *     `OriginatorCoversationID`, without the second "n".
+         *     changing them needs Safaricom's help. Daraja refuses URLs that contain words
+         *     such as `mpesa`, `safaricom`, `exec`, `cmd` or `sql`, so keep them out of
+         *     your paths. Daraja spells the response field `OriginatorCoversationID`,
+         *     without the second "n".
          */
         post: operations["c2bRegisterUrl"];
         delete?: never;
@@ -592,7 +594,11 @@ export interface components {
             };
             content?: never;
         };
-        /** @description Daraja rejected the request. */
+        /**
+         * @description Daraja rejected the request. An HTTP 401 with "Invalid API call as no apiproduct
+         *     match found" means your Daraja app does not have this API product enabled:
+         *     add it to the app on the Daraja portal, then request a new access token.
+         */
         Error: {
             headers: {
                 [name: string]: unknown;
@@ -757,8 +763,8 @@ export interface operations {
                  * @example {
                  *       "ShortCode": "600984",
                  *       "ResponseType": "Completed",
-                 *       "ConfirmationURL": "https://example.com/mpesa/c2b/confirmation",
-                 *       "ValidationURL": "https://example.com/mpesa/c2b/validation"
+                 *       "ConfirmationURL": "https://example.com/payments/c2b/confirmation",
+                 *       "ValidationURL": "https://example.com/payments/c2b/validation"
                  *     }
                  */
                 "application/json": components["schemas"]["C2bRegisterUrlRequest"];

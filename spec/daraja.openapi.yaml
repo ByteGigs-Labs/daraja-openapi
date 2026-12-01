@@ -729,7 +729,10 @@ components:
           schema:
             type: string
     Error:
-      description: Daraja rejected the request.
+      description: |
+        Daraja rejected the request. An HTTP 401 with "Invalid API call as no apiproduct
+        match found" means your Daraja app does not have this API product enabled:
+        add it to the app on the Daraja portal, then request a new access token.
       content:
         application/json:
           schema:
