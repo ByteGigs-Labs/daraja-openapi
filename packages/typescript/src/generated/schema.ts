@@ -62,7 +62,9 @@ export interface paths {
          * @description Returns the outcome of an STK Push. Use it to confirm a payment before you deliver,
          *     and to recover results whose callbacks never arrived. While the customer is still
          *     deciding, Daraja answers with an error (`errorCode` `500.001.1001`, "The
-         *     transaction is being processed"); retry after a few seconds.
+         *     transaction is being processed"); retry after a few seconds. Querying too
+         *     often, or right after the push, returns HTTP 429: wait at least a few seconds
+         *     before the first query and back off between queries.
          */
         post: operations["stkPushQuery"];
         delete?: never;
@@ -176,6 +178,19 @@ export interface components {
         };
     };
     responses: {
+        /**
+         * @description Daraja's gateway is rate-limiting this app. Observed in the sandbox for an STK Push
+         *     Query sent seconds after the STK Push (2026-12-01). The body does not follow the
+         *     usual error shape, so read the status code, wait, and retry with backoff.
+         */
+        RateLimited: {
+            headers: {
+                /** @description Seconds to wait, when Daraja sends it. */
+                "Retry-After"?: string;
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description Daraja rejected the request. */
         Error: {
             headers: {
@@ -278,6 +293,7 @@ export interface operations {
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
+            429: components["responses"]["RateLimited"];
             500: components["responses"]["Error"];
         };
     };
@@ -323,6 +339,7 @@ export interface operations {
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
+            429: components["responses"]["RateLimited"];
             500: components["responses"]["Error"];
         };
     };

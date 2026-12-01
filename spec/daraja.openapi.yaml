@@ -55,7 +55,7 @@ paths:
         Returns a bearer token for the other Daraja APIs. Tokens last about one hour
         (`expires_in` is a string of seconds). Cache the token and reuse it until it is
         close to expiry instead of requesting one per call.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       security:
         - basicAuth: []
       parameters:
@@ -89,7 +89,7 @@ paths:
         Asks the customer to approve a payment on their phone. A `ResponseCode` of `"0"`
         means only that Daraja accepted the request; the payment result arrives later at
         your `CallBackURL`, or can be read with the STK Push Query.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -125,6 +125,8 @@ paths:
           $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/Error"
       callbacks:
@@ -188,7 +190,9 @@ paths:
         Returns the outcome of an STK Push. Use it to confirm a payment before you deliver,
         and to recover results whose callbacks never arrived. While the customer is still
         deciding, Daraja answers with an error (`errorCode` `500.001.1001`, "The
-        transaction is being processed"); retry after a few seconds.
+        transaction is being processed"); retry after a few seconds. Querying too
+        often, or right after the push, returns HTTP 429: wait at least a few seconds
+        before the first query and back off between queries.
       x-daraja-verified: null
       requestBody:
         required: true
@@ -219,6 +223,8 @@ paths:
           $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/Error"
 
@@ -234,6 +240,16 @@ components:
       description: An access token from `GET /oauth/v1/generate`.
 
   responses:
+    RateLimited:
+      description: |
+        Daraja's gateway is rate-limiting this app. Observed in the sandbox for an STK Push
+        Query sent seconds after the STK Push (2026-12-01). The body does not follow the
+        usual error shape, so read the status code, wait, and retry with backoff.
+      headers:
+        Retry-After:
+          description: Seconds to wait, when Daraja sends it.
+          schema:
+            type: string
     Error:
       description: Daraja rejected the request.
       content:

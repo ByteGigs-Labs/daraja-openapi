@@ -129,6 +129,21 @@ describe("daraja mock", () => {
     expect(body.errorMessage).toContain(field);
   });
 
+  it("rate-limits a query that comes too soon, like the sandbox", async () => {
+    await mock.close();
+    mock = createMock({ callbackDelayMs: 50, queryMinIntervalMs: 1000 });
+    base = await mock.listen();
+    const auth = `Bearer ${await token()}`;
+    const { CheckoutRequestID } = await (await push(stkBody(), auth)).json();
+    const query = await fetch(`${base}/mpesa/stkpushquery/v1/query`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ BusinessShortCode: "174379", Password: password, Timestamp: timestamp, CheckoutRequestID }),
+    });
+    expect(query.status).toBe(429);
+    expect(query.headers.get("retry-after")).toBe("1");
+  });
+
   it("rejects requests without a valid token", async () => {
     const response = await push(stkBody(), "Bearer not-a-token");
     expect(response.status).toBe(401);

@@ -26,6 +26,11 @@ export interface MockOptions {
   callbackDelayMs?: number;
   /** Allow http:// callback URLs (real Daraja requires https). Defaults to localhost only. */
   allowHttpCallbacks?: "never" | "localhost" | "always";
+  /**
+   * Answer HTTP 429 when an STK Push Query for the same payment comes sooner than
+   * this after the push or the previous query, as the real sandbox does. 0 turns it off.
+   */
+  queryMinIntervalMs?: number;
   log?: (line: string) => void;
 }
 
@@ -157,6 +162,8 @@ export function createMock(options: MockOptions = {}) {
   const delay = options.callbackDelayMs ?? 1500;
   const httpMode = options.allowHttpCallbacks ?? "localhost";
   const log = options.log ?? (() => undefined);
+  const queryGap = options.queryMinIntervalMs ?? 0;
+  const lastTouched = new Map<string, number>();
 
   const tokens = new Map<string, number>();
   const transactions = new Map<string, MockTransaction>();
@@ -207,6 +214,7 @@ export function createMock(options: MockOptions = {}) {
     if (req.method === "POST" && url.pathname === "/__mock/reset") {
       transactions.clear();
       tokens.clear();
+      lastTouched.clear();
       return json(res, 200, { ok: true });
     }
 
@@ -249,6 +257,7 @@ export function createMock(options: MockOptions = {}) {
         callback: { delivered: false, status: null, error: null },
       };
       transactions.set(tx.checkoutRequestId, tx);
+      lastTouched.set(tx.checkoutRequestId, Date.now());
       const timer = setTimeout(() => {
         timers.delete(timer);
         void complete(tx);
@@ -276,6 +285,13 @@ export function createMock(options: MockOptions = {}) {
       }
       const tx = transactions.get(String(body.CheckoutRequestID ?? ""));
       if (!tx) return darajaError(res, 400, "400.002.02", "Bad Request - Invalid CheckoutRequestID");
+      const previous = lastTouched.get(tx.checkoutRequestId) ?? 0;
+      lastTouched.set(tx.checkoutRequestId, Date.now());
+      if (queryGap > 0 && Date.now() - previous < queryGap) {
+        // The real gateway's 429 body doesn't follow Daraja's error shape, so neither does this.
+        res.writeHead(429, { "Content-Type": "text/plain", "Retry-After": String(Math.ceil(queryGap / 1000)) });
+        return res.end("Too Many Requests");
+      }
       if (tx.state === "pending") {
         return darajaError(res, 500, "500.001.1001", "The transaction is being processed");
       }

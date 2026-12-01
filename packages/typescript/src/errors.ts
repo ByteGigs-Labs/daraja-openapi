@@ -6,8 +6,17 @@ export class DarajaError extends Error {
     readonly status: number | null,
     readonly errorCode: string | null,
     readonly requestId: string | null,
+    /** From Daraja's Retry-After header, when it sends one. */
+    readonly retryAfterMs: number | null = null,
+    /** The start of Daraja's response body, for errors that don't follow its usual shape. */
+    readonly responseBody: string | null = null,
   ) {
     super(message);
+  }
+
+  /** Daraja's gateway is rate-limiting this app (HTTP 429): wait and retry with backoff. */
+  get isRateLimited() {
+    return this.status === 429;
   }
 
   /** True while a customer is still answering an STK prompt (`500.001.1001`). */

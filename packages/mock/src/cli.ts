@@ -8,6 +8,7 @@ const { values } = parseArgs({
     host: { type: "string", default: process.env.DARAJA_MOCK_HOST ?? "127.0.0.1" },
     delay: { type: "string", default: process.env.DARAJA_MOCK_DELAY_MS ?? "1500" },
     "allow-http": { type: "string", default: process.env.DARAJA_MOCK_ALLOW_HTTP ?? "localhost" },
+    "query-min-interval": { type: "string", default: process.env.DARAJA_MOCK_QUERY_MIN_INTERVAL_MS ?? "0" },
     quiet: { type: "boolean", default: false },
   },
 });
@@ -24,6 +25,7 @@ const mock = createMock({
   passkey: process.env.DARAJA_MOCK_PASSKEY,
   callbackDelayMs: Number(values.delay),
   allowHttpCallbacks: mode,
+  queryMinIntervalMs: Number(values["query-min-interval"]),
   log: values.quiet ? undefined : (line) => console.log(`[daraja-mock] ${line}`),
 });
 

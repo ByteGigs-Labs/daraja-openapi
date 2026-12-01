@@ -69,6 +69,8 @@ Callbacks can also go missing. `waitForStkResult` polls the STK Push Query until
 const status = await daraja.waitForStkResult({ checkoutRequestId, timeoutMs: 90_000 });
 ```
 
+Don't query straight after the push. The nightly sandbox run found that Daraja answers **HTTP 429** to an STK Push Query sent seconds after the STK Push. `waitForStkResult` waits before its first query and backs off on 429. If you call `stkQuery` yourself, check `error.isRateLimited` and `error.retryAfterMs`.
+
 ## Testing without the sandbox
 
 The mock behaves like Daraja and then sends the STK callback to your app, which the real sandbox can't do in CI. The phone number picks the outcome:
