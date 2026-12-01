@@ -55,15 +55,15 @@ export function requireLength(field: string, value: string, max: number): string
   return text;
 }
 
-export function requireCallbackUrl(value: string, allowHttp: boolean): string {
+export function requireCallbackUrl(value: string, allowHttp: boolean, field = "callbackUrl"): string {
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw new DarajaValidationError("callbackUrl", "must be a full URL");
+    throw new DarajaValidationError(field, "must be a full URL");
   }
   if (url.protocol !== "https:" && !(allowHttp && url.protocol === "http:")) {
-    throw new DarajaValidationError("callbackUrl", "must use https://");
+    throw new DarajaValidationError(field, "must use https://");
   }
   return url.toString();
 }

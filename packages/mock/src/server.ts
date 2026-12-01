@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { type BusinessContext, handleBusiness } from "./business.js";
 
 /**
  * A local stand-in for the Daraja API: it accepts the same requests, answers
@@ -31,6 +32,13 @@ export interface MockOptions {
    * this after the push or the previous query, as the real sandbox does. 0 turns it off.
    */
   queryMinIntervalMs?: number;
+  /** Send C2B validation requests before confirmations, as if Safaricom enabled validation. */
+  c2bValidation?: boolean;
+  /**
+   * If set, initiator APIs accept only this exact SecurityCredential. By default any
+   * well-formed base64 value is accepted, since the mock has no private key.
+   */
+  securityCredential?: string;
   log?: (line: string) => void;
 }
 
@@ -168,6 +176,26 @@ export function createMock(options: MockOptions = {}) {
   const tokens = new Map<string, number>();
   const transactions = new Map<string, MockTransaction>();
   const timers = new Set<NodeJS.Timeout>();
+  const business: BusinessContext = {
+    delay,
+    log,
+    timers,
+    receipts: new Map(),
+    c2bUrls: new Map(),
+    c2bValidation: options.c2bValidation ?? false,
+    securityCredential: options.securityCredential ?? null,
+    urlAllowed: (value) => {
+      try {
+        return callbackAllowed(new URL(value), httpMode);
+      } catch {
+        return false;
+      }
+    },
+    receiptNumber,
+    json,
+    error: darajaError,
+    readJson,
+  };
 
   const authorised = (req: IncomingMessage) => {
     const header = req.headers.authorization ?? "";
@@ -184,6 +212,7 @@ export function createMock(options: MockOptions = {}) {
     tx.state = "done";
     tx.completedAt = new Date().toISOString();
     tx.receipt = tx.outcome.resultCode === 0 ? receiptNumber() : null;
+    if (tx.receipt) business.receipts.set(tx.receipt, { amount: tx.amount, party: tx.phone, kind: "stk", reversed: false });
     if (!tx.outcome.deliverCallback) {
       log(`callback withheld for ${tx.checkoutRequestId} (test number ${tx.phone})`);
       return;
@@ -214,6 +243,8 @@ export function createMock(options: MockOptions = {}) {
     if (req.method === "POST" && url.pathname === "/__mock/reset") {
       transactions.clear();
       tokens.clear();
+      business.receipts.clear();
+      business.c2bUrls.clear();
       lastTouched.clear();
       return json(res, 200, { ok: true });
     }
@@ -303,6 +334,11 @@ export function createMock(options: MockOptions = {}) {
         ResultCode: String(tx.outcome.resultCode),
         ResultDesc: tx.outcome.resultDesc,
       });
+    }
+
+    if (url.pathname.startsWith("/mpesa/") && req.method === "POST") {
+      if (!authorised(req)) return darajaError(res, 401, "404.001.03", "Invalid Access Token");
+      if (await handleBusiness(business, url.pathname, req, res)) return;
     }
 
     return darajaError(res, 404, "404.001.01", "Resource not found");

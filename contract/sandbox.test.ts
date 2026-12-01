@@ -11,6 +11,15 @@ import { conforms } from "../test/spec.js";
  * DARAJA_CONSUMER_KEY, DARAJA_CONSUMER_SECRET: your sandbox app
  * DARAJA_SHORTCODE, DARAJA_PASSKEY: the sandbox Lipa na M-PESA shortcode and passkey
  * DARAJA_TEST_PHONE: optional; the sandbox test number to prompt
+ *
+ * Optional, for C2B and the initiator APIs (from your sandbox app's test credentials):
+ * DARAJA_C2B_SHORTCODE: the sandbox C2B shortcode ("Shortcode 1", 600xxx)
+ * DARAJA_INITIATOR_NAME, DARAJA_INITIATOR_PASSWORD: the sandbox API initiator
+ * DARAJA_CERTIFICATE: Safaricom's sandbox certificate, as PEM text
+ *
+ * The initiator APIs answer asynchronously at ResultURL, which CI cannot receive,
+ * so these tests check that Daraja accepts the request as the spec describes it
+ * and that its immediate answer matches the spec.
  */
 const env = process.env;
 const ready = Boolean(env.DARAJA_CONSUMER_KEY && env.DARAJA_CONSUMER_SECRET && env.DARAJA_SHORTCODE && env.DARAJA_PASSKEY);
@@ -80,6 +89,83 @@ describe.runIf(ready)("Daraja sandbox contract", () => {
     record("stkPushQuery", problems);
   }, 120_000);
 
+  it("dynamicQr returns a PNG and matches the spec", async () => {
+    try {
+      const qr = await daraja.dynamicQr({
+        merchantName: "daraja-openapi",
+        reference: "CONTRACT",
+        amount: 1,
+        type: "paybill",
+        to: env.DARAJA_SHORTCODE ?? "174379",
+      });
+      const problems = conforms("DynamicQrResponse", qr);
+      if (Buffer.from(qr.QRCode ?? "", "base64").subarray(1, 4).toString() !== "PNG") problems.push("QRCode is not a PNG");
+      record("dynamicQr", problems);
+    } catch (error) {
+      record("dynamicQr", [describe_(error)]);
+    }
+  });
+
+  it.runIf(Boolean(env.DARAJA_C2B_SHORTCODE))("c2bRegisterUrl and c2bSimulate are accepted", async () => {
+    const c2b = { shortCode: env.DARAJA_C2B_SHORTCODE };
+    try {
+      const registered = await daraja.c2bRegisterUrls({
+        ...c2b,
+        confirmationUrl: "https://example.com/daraja-openapi/c2b/confirmation",
+        validationUrl: "https://example.com/daraja-openapi/c2b/validation",
+      });
+      record("c2bRegisterUrl", conforms("C2bRegisterUrlResponse", registered));
+    } catch (error) {
+      record("c2bRegisterUrl", [describe_(error)]);
+    }
+    try {
+      const simulated = await daraja.c2bSimulate({ ...c2b, amount: 1, phone: env.DARAJA_TEST_PHONE ?? "254708374149", accountReference: "CONTRACT" });
+      record("c2bSimulate", conforms("C2bRegisterUrlResponse", simulated));
+    } catch (error) {
+      record("c2bSimulate", [describe_(error)]);
+    }
+  });
+
+  const initiatorReady = Boolean(
+    env.DARAJA_C2B_SHORTCODE && env.DARAJA_INITIATOR_NAME && env.DARAJA_INITIATOR_PASSWORD && env.DARAJA_CERTIFICATE,
+  );
+
+  it.runIf(initiatorReady)("the initiator APIs accept requests shaped like the spec", async () => {
+    const business = new Daraja({
+      consumerKey: env.DARAJA_CONSUMER_KEY ?? "",
+      consumerSecret: env.DARAJA_CONSUMER_SECRET ?? "",
+      environment: "sandbox",
+      shortCode: env.DARAJA_C2B_SHORTCODE,
+      initiatorName: env.DARAJA_INITIATOR_NAME,
+      initiatorPassword: env.DARAJA_INITIATOR_PASSWORD,
+      certificate: env.DARAJA_CERTIFICATE,
+    });
+    const urls = {
+      resultUrl: "https://example.com/daraja-openapi/result",
+      timeoutUrl: "https://example.com/daraja-openapi/timeout",
+    };
+    const phone = env.DARAJA_TEST_PHONE ?? "254708374149";
+    const calls: [string, () => Promise<unknown>][] = [
+      ["b2cPayment", () => business.b2cPayment({ originatorConversationId: `contract-${Date.now()}`, amount: 10, phone, remarks: "Contract test", ...urls })],
+      ["b2bPayment", () => business.b2bPayment({ amount: 1, to: "000000", accountReference: "CONTRACT", remarks: "Contract test", ...urls })],
+      ["accountBalance", () => business.accountBalance({ remarks: "Contract test", ...urls })],
+      ["transactionStatus", () => business.transactionStatus({ transactionId: "OEI2AK4Q16", remarks: "Contract test", ...urls })],
+      ["reversal", () => business.reversal({ transactionId: "OEI2AK4Q16", amount: 1, remarks: "Contract test", ...urls })],
+    ];
+    const failures: string[] = [];
+    for (const [operation, call] of calls) {
+      try {
+        const problems = conforms("AsyncAccepted", await call());
+        results[operation] = { passed: problems.length === 0, detail: problems.join("; ") };
+      } catch (error) {
+        results[operation] = { passed: false, detail: describe_(error) };
+      }
+      if (!results[operation]?.passed) failures.push(`${operation}: ${results[operation]?.detail}`);
+      await new Promise((resolve) => setTimeout(resolve, 2000)); // stay clear of the rate limit
+    }
+    expect(failures).toEqual([]);
+  }, 120_000);
+
   afterAll(() => {
     writeFileSync(
       new URL("./results.json", import.meta.url),
@@ -87,6 +173,12 @@ describe.runIf(ready)("Daraja sandbox contract", () => {
     );
   });
 });
+
+function describe_(error: unknown) {
+  return error instanceof DarajaError
+    ? `HTTP ${error.status} ${error.errorCode ?? ""}: ${error.message} | body: ${error.responseBody ?? ""}`
+    : String(error);
+}
 
 describe.skipIf(ready)("Daraja sandbox contract", () => {
   it("is skipped: sandbox credentials are not set", () => undefined);

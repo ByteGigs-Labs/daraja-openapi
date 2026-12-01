@@ -28,6 +28,11 @@ jobs:
       DARAJA_SHORTCODE: ${{ secrets.DARAJA_SHORTCODE }}
       DARAJA_PASSKEY: ${{ secrets.DARAJA_PASSKEY }}
       DARAJA_TEST_PHONE: ${{ secrets.DARAJA_TEST_PHONE }}
+      # Optional: C2B and the initiator APIs (B2C, B2B, reversal, status, balance).
+      DARAJA_C2B_SHORTCODE: ${{ secrets.DARAJA_C2B_SHORTCODE }}
+      DARAJA_INITIATOR_NAME: ${{ secrets.DARAJA_INITIATOR_NAME }}
+      DARAJA_INITIATOR_PASSWORD: ${{ secrets.DARAJA_INITIATOR_PASSWORD }}
+      DARAJA_CERTIFICATE: ${{ secrets.DARAJA_CERTIFICATE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
