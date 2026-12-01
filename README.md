@@ -10,6 +10,7 @@ Safaricom doesn't publish a machine-readable description of Daraja, so every M-P
 | [`@bytegigs/daraja`](packages/typescript) | TypeScript client for Node.js 20+, no runtime dependencies |
 | [`bytegigs-daraja` for Python](packages/python) | Sync and async client on httpx, Python 3.10+ |
 | [`bytegigs/daraja` for PHP](packages/php) | No dependencies, PHP 8.1+; Laravel, WordPress, plain PHP |
+| [`com.bytegigs:daraja` for Kotlin](packages/kotlin) | Coroutines client for Ktor and Spring, JDK 17+ |
 | [`Daraja` for Swift](packages/swift) | Swift 6 client generated with swift-openapi-generator, on AsyncHTTPClient |
 | [`@bytegigs/daraja-mock`](packages/mock) | A local Daraja that sends STK callbacks, with test numbers for every outcome |
 | [`actions/daraja-mock`](actions/daraja-mock) | The mock as a GitHub Action, for testing M-PESA code in CI with no sandbox keys |
@@ -183,7 +184,6 @@ npm run test:contract   # against the real sandbox; needs DARAJA_* variables
 ## Roadmap
 
 - **Spec:** Bill Manager, Ratiba (standing orders) and the B2C account top-up.
-- **Clients:** Kotlin.
 
 ## Security
 
