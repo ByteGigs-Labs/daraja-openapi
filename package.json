@@ -16,7 +16,8 @@
     "build": "npm run build -w packages/mock && npm run build -w packages/typescript",
     "test": "vitest run",
     "test:contract": "vitest run --config contract/vitest.config.ts",
-    "typecheck": "tsc -p packages/typescript && tsc -p packages/mock"
+    "typecheck": "tsc -p packages/typescript && tsc -p packages/mock",
+    "docs": "node scripts/build-docs.mjs"
   },
   "devDependencies": {
     "@stoplight/spectral-cli": "^6.17.1",

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Daraja API (M-PESA)
-  version: 0.1.0
+  version: 0.2.0
   summary: An independent, sandbox-verified description of Safaricom's Daraja API.
   description: |
     An open, machine-readable description of Safaricom's Daraja API for M-PESA,
@@ -256,7 +256,7 @@ paths:
         such as `mpesa`, `safaricom`, `exec`, `cmd` or `sql`, so keep them out of
         your paths. Daraja spells the response field `OriginatorCoversationID`,
         without the second "n".
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -349,7 +349,7 @@ paths:
       description: |
         Makes the sandbox send your confirmation (and validation) callbacks as if a
         customer had paid. Not available in production.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       x-daraja-sandbox-only: true
       requestBody:
         required: true
@@ -392,7 +392,7 @@ paths:
         arrives later at `ResultURL`; a timeout at `QueueTimeOutURL`.
         `OriginatorConversationID` is yours: reuse it when retrying so you can match
         results and avoid paying twice.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -435,7 +435,7 @@ paths:
         Moves money from your shortcode to another business: a supplier's paybill
         (`BusinessPayBill`) or till (`BusinessBuyGoods`). The result arrives at
         `ResultURL`. Daraja spells `RecieverIdentifierType` this way.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -480,7 +480,7 @@ paths:
         Asks M-PESA to reverse a payment your shortcode received, identified by its
         receipt (`TransactionID`). Only the full amount can be reversed. The result
         arrives at `ResultURL`.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -523,7 +523,7 @@ paths:
         `OriginatorConversationID` for a B2C payment whose receipt you never got. Use
         it to confirm C2B payments and to recover lost results. The answer arrives at
         `ResultURL`, not in the response.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -564,7 +564,7 @@ paths:
         Requests the balances of your shortcode's accounts. They arrive at
         `ResultURL` in the `AccountBalance` result parameter, as
         `Name|Currency|Amount|Reserved|Uncleared|Locked` groups separated by `&`.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
@@ -603,7 +603,7 @@ paths:
       description: |
         Returns a QR code that customers scan in the M-PESA app to pay a fixed amount
         to your paybill, till, agent or phone number. `QRCode` is a base64 PNG.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:

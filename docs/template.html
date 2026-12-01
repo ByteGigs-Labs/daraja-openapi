@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>daraja-openapi: M-PESA's Daraja API, described and tested</title>
+<meta name="description" content="An OpenAPI spec for Safaricom's Daraja (M-PESA) API, checked nightly against the sandbox, with SDKs for TypeScript, Python, PHP, Kotlin and Swift, and a local mock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mist: #eef3f0;
+    --paper: #ffffff;
+    --ink: #12261e;
+    --muted: #4b6158;
+    --green: #0b6e4f;
+    --signal: #f2b705;
+    --line: #cfdad4;
+    --code-bg: #12261e;
+    --code-ink: #e6efe9;
+    --sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font: 400 1.0625rem/1.6 var(--sans); }
+  a { color: var(--green); text-underline-offset: 3px; }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
+  .brand { font-weight: 800; font-size: 1.05rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+  .brand span { color: var(--green); }
+  nav.top a { color: var(--ink); text-decoration: none; margin-left: 22px; font-weight: 600; }
+  nav.top a:hover { color: var(--green); }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; padding: 40px 0 72px; }
+  h1 { font-size: clamp(2.4rem, 5.2vw, 4.25rem); line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; margin: 0 0 22px; max-width: 13ch; }
+  .lede { font-size: 1.2rem; color: var(--muted); max-width: 46ch; margin: 0 0 28px; }
+  .facts { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 10px; max-width: 46ch; }
+  .facts li { padding-left: 22px; position: relative; }
+  .facts li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 10px; height: 10px; background: var(--signal); border-radius: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .button { display: inline-block; padding: 13px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 2px solid var(--ink); }
+  .button.primary { background: var(--ink); color: var(--paper); }
+  .button.primary:hover { background: var(--green); border-color: var(--green); color: var(--paper); }
+  .button.plain { color: var(--ink); }
+  .button.plain:hover { background: var(--paper); color: var(--ink); }
+
+  /* The one bold element: the switcher, with the callback it produces. */
+  .console { background: var(--code-bg); color: var(--code-ink); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(18, 38, 30, 0.55); }
+  .tabs { display: flex; gap: 2px; padding: 10px 10px 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { font: 500 0.9rem var(--sans); background: transparent; color: #a9bdb3; border: 0; padding: 10px 14px; border-radius: 10px 10px 0 0; cursor: pointer; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { background: #1c3a2e; color: #fff; }
+  .tabs button:hover { color: #fff; }
+  .panel { background: #1c3a2e; padding: 18px 20px; }
+  .install { font: 500 0.88rem/1.5 var(--mono); color: var(--signal); margin: 0 0 14px; white-space: pre-wrap; word-break: break-all; }
+  pre { margin: 0; font: 400 0.86rem/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+  .c { color: #7f9a8e; }
+  .s { color: #ffd76a; }
+  .callback { padding: 16px 20px 20px; border-top: 1px solid #2c4b3e; }
+  .callback h2 { font-size: 0.95rem; font-weight: 600; margin: 0 0 10px; color: #fff; }
+  .callback dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; font: 400 0.86rem/1.5 var(--mono); }
+  .callback dt { color: #a9bdb3; }
+  .callback dd { margin: 0; }
+  .paid { color: #7fe0b4; }
+
+  section.block { padding: 64px 0; border-top: 1px solid var(--line); }
+  h2.section { font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 12px; font-weight: 800; }
+  .intro { color: var(--muted); max-width: 62ch; margin: 0 0 32px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--paper); border-radius: 14px; overflow: hidden; font-size: 0.97rem; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; background: #f7faf8; }
+  tr:last-child td { border-bottom: 0; }
+  td code, p code, li code { font: 0.85rem var(--mono); background: #e2ebe6; padding: 2px 6px; border-radius: 5px; word-break: break-word; }
+  .verified { white-space: nowrap; color: var(--green); font-weight: 600; }
+  .unverified { color: var(--muted); }
+  .table-scroll { overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); }
+
+  .terminal { background: var(--code-bg); color: var(--code-ink); border-radius: 14px; padding: 18px 20px; }
+  ol.steps { padding-left: 1.2em; margin: 0 0 24px; display: grid; gap: 10px; max-width: 60ch; }
+
+  footer { padding: 40px 0 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem; }
+  footer p { max-width: 80ch; margin: 0 0 8px; }
+
+  @media (max-width: 900px) {
+    .hero, .split { grid-template-columns: 1fr; gap: 32px; }
+    .hero { padding-top: 16px; }
+    nav.top a { margin-left: 14px; }
+  }
+  @media (max-width: 520px) {
+    nav.top .optional { display: none; }
+    th, td { padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="./">daraja<span>-openapi</span></a>
+  <nav class="top" aria-label="Main">
+    <a href="api/">API reference</a>
+    <a class="optional" href="daraja.openapi.yaml">Spec</a>
+    <a href="https://github.com/ByteGigs-Labs/daraja-openapi">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap" aria-labelledby="title">
+    <div>
+      <h1 id="title">Take M-PESA payments without reverse-engineering Daraja</h1>
+      <p class="lede">A precise OpenAPI description of Safaricom's Daraja API, checked against the real sandbox every night, with clients for five languages and a mock you can run offline.</p>
+      <ul class="facts">
+        <li>STK Push, C2B, B2C, B2B, reversal, transaction status, account balance and Dynamic QR.</li>
+        <li>Every client handles tokens, the STK password, Kenyan time and phone formats for you.</li>
+        <li>Pending prompts, rate limits and Daraja's misspelled fields are documented, not discovered.</li>
+      </ul>
+      <div class="actions">
+        <a class="button primary" href="#start">Make your first STK Push</a>
+        <a class="button plain" href="api/">Read the API reference</a>
+      </div>
+    </div>
+
+    <div class="console" id="start">
+      <div class="tabs" role="tablist" aria-label="Language">
+        <button role="tab" id="tab-ts" aria-controls="code" aria-selected="true">TypeScript</button>
+        <button role="tab" id="tab-py" aria-controls="code" aria-selected="false" tabindex="-1">Python</button>
+        <button role="tab" id="tab-php" aria-controls="code" aria-selected="false" tabindex="-1">PHP</button>
+        <button role="tab" id="tab-kt" aria-controls="code" aria-selected="false" tabindex="-1">Kotlin</button>
+        <button role="tab" id="tab-swift" aria-controls="code" aria-selected="false" tabindex="-1">Swift</button>
+      </div>
+      <div class="panel" id="code" role="tabpanel" aria-labelledby="tab-ts" tabindex="0">
+        <p class="install" id="install"></p>
+        <pre><code id="snippet"></code></pre>
+      </div>
+      <div class="callback" aria-live="polite">
+        <h2>What arrives at your callback</h2>
+        <dl>
+          <dt>result</dt><dd class="paid">Paid, confirmed with Daraja</dd>
+          <dt>receipt</dt><dd>TKU3XXXXXX</dd>
+          <dt>amount</dt><dd>Ksh 150</dd>
+          <dt>phone</dt><dd>254712345678</dd>
+          <dt>when</dt><dd>2026-12-01 10:15:12 EAT</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="ops">
+    <div class="wrap">
+      <h2 class="section" id="ops">What the spec covers</h2>
+      <p class="intro">Each operation shows the date its contract test last passed against Safaricom's sandbox. If Daraja changes, the nightly check opens an issue the same day.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Operation</th><th scope="col">Endpoint</th><th scope="col">Checked against the sandbox</th></tr></thead>
+          <tbody>
+<!--OPERATIONS-->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="mock">
+    <div class="wrap split">
+      <div>
+        <h2 class="section" id="mock">Test without the sandbox</h2>
+        <p class="intro">The sandbox is slow, rate-limited and down at awkward times. The mock answers like Daraja, sends real callbacks, and lets you pick the outcome with the phone number.</p>
+        <ol class="steps">
+          <li>Start the mock: it listens on port 4010.</li>
+          <li>Point any of the clients at <code>http://127.0.0.1:4010</code>.</li>
+          <li>Use a test number below to get the result you want to handle.</li>
+        </ol>
+        <div class="terminal"><pre><code>npx @bytegigs/daraja-mock --port 4010</code></pre></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Phone number</th><th scope="col">What happens</th></tr></thead>
+          <tbody>
+            <tr><td><code>254700000001</code></td><td>The customer cancels (1032)</td></tr>
+            <tr><td><code>254700000002</code></td><td>Balance too low (1); B2C fails for insufficient funds</td></tr>
+            <tr><td><code>254700000003</code></td><td>The phone can't be reached (1037)</td></tr>
+            <tr><td><code>254700000004</code></td><td>Wrong PIN (2001)</td></tr>
+            <tr><td><code>254700000005</code></td><td>Paid, but the callback never arrives; B2C times out in the queue</td></tr>
+            <tr><td>Any other valid number</td><td>Paid</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="sdks">
+    <div class="wrap">
+      <h2 class="section" id="sdks">Clients</h2>
+      <p class="intro">All five follow the same rules: secrets never appear in logs, input is checked before anything is sent, and STK Push and payouts are never retried for you, because a retry could charge or pay someone twice.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Language</th><th scope="col">Package</th><th scope="col">Good for</th></tr></thead>
+          <tbody>
+            <tr><td>TypeScript</td><td><code>@bytegigs/daraja</code></td><td>Node, Next.js, serverless</td></tr>
+            <tr><td>Python</td><td><code>bytegigs-daraja</code></td><td>Django, Flask, FastAPI (sync and async)</td></tr>
+            <tr><td>PHP</td><td><code>bytegigs/daraja</code></td><td>Laravel, WordPress, shared hosting; no dependencies</td></tr>
+            <tr><td>Kotlin</td><td><code>com.bytegigs:daraja</code></td><td>Ktor, Spring; server-side only</td></tr>
+            <tr><td>Swift</td><td><code>Daraja</code> (SwiftPM)</td><td>Vapor, Hummingbird</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Built by ByteGigs Labs. Apache 2.0 licensed. Spec version <!--VERSION-->, generated <!--BUILT-->.</p>
+    <p>M-PESA, Daraja and Safaricom are trademarks of Safaricom PLC. This project is independent and not made or endorsed by Safaricom.</p>
+  </div>
+</footer>
+
+<script>
+  const samples = {
+    ts: {
+      install: "npm install @bytegigs/daraja",
+      code: `<span class="c">import { Daraja } from "@bytegigs/daraja";</span>
+
+const daraja = new Daraja({
+  consumerKey: process.env.DARAJA_CONSUMER_KEY,
+  consumerSecret: process.env.DARAJA_CONSUMER_SECRET,
+  environment: <span class="s">"sandbox"</span>,
+  shortCode: <span class="s">"174379"</span>,
+  passkey: process.env.DARAJA_PASSKEY,
+});
+
+const push = await daraja.stkPush({
+  amount: 150,
+  phone: <span class="s">"0712 345 678"</span>,
+  callbackUrl: <span class="s">"https://your-app.example/daraja/callback"</span>,
+  accountReference: <span class="s">"INV-1001"</span>,
+  description: <span class="s">"Invoice 1001"</span>,
+});`,
+    },
+    py: {
+      install: "pip install bytegigs-daraja",
+      code: `<span class="c">from daraja import Daraja</span>
+
+daraja = Daraja(
+    os.environ[<span class="s">"DARAJA_CONSUMER_KEY"</span>],
+    os.environ[<span class="s">"DARAJA_CONSUMER_SECRET"</span>],
+    environment=<span class="s">"sandbox"</span>,
+    short_code=<span class="s">"174379"</span>,
+    passkey=os.environ[<span class="s">"DARAJA_PASSKEY"</span>],
+)
+
+push = daraja.stk_push(
+    amount=150,
+    phone=<span class="s">"0712 345 678"</span>,
+    callback_url=<span class="s">"https://your-app.example/daraja/callback"</span>,
+    account_reference=<span class="s">"INV-1001"</span>,
+    description=<span class="s">"Invoice 1001"</span>,
+)`,
+    },
+    php: {
+      install: "composer require bytegigs/daraja",
+      code: `<span class="c">use ByteGigs\\Daraja\\Daraja;</span>
+
+$daraja = new Daraja(
+    getenv(<span class="s">'DARAJA_CONSUMER_KEY'</span>),
+    getenv(<span class="s">'DARAJA_CONSUMER_SECRET'</span>),
+    environment: <span class="s">'sandbox'</span>,
+    shortCode: <span class="s">'174379'</span>,
+    passkey: getenv(<span class="s">'DARAJA_PASSKEY'</span>),
+);
+
+$push = $daraja->stkPush(
+    amount: 150,
+    phone: <span class="s">'0712 345 678'</span>,
+    callbackUrl: <span class="s">'https://your-app.example/daraja/callback'</span>,
+    accountReference: <span class="s">'INV-1001'</span>,
+    description: <span class="s">'Invoice 1001'</span>,
+);`,
+    },
+    kt: {
+      install: 'implementation("com.bytegigs:daraja:0.2.0")',
+      code: `<span class="c">import com.bytegigs.daraja.Daraja</span>
+
+val daraja = Daraja(
+    System.getenv(<span class="s">"DARAJA_CONSUMER_KEY"</span>),
+    System.getenv(<span class="s">"DARAJA_CONSUMER_SECRET"</span>),
+    shortCode = <span class="s">"174379"</span>,
+    passkey = System.getenv(<span class="s">"DARAJA_PASSKEY"</span>),
+)
+
+val push = daraja.stkPush(
+    amount = 150,
+    phone = <span class="s">"0712 345 678"</span>,
+    callbackUrl = <span class="s">"https://your-app.example/daraja/callback"</span>,
+    accountReference = <span class="s">"INV-1001"</span>,
+    description = <span class="s">"Invoice 1001"</span>,
+)`,
+    },
+    swift: {
+      install: '.package(url: "https://github.com/ByteGigs-Labs/daraja-openapi", from: "0.2.0")',
+      code: `<span class="c">import Daraja</span>
+
+let daraja = DarajaClient(
+    consumerKey: env(<span class="s">"DARAJA_CONSUMER_KEY"</span>),
+    consumerSecret: env(<span class="s">"DARAJA_CONSUMER_SECRET"</span>),
+    environment: .sandbox,
+    shortCode: <span class="s">"174379"</span>,
+    passkey: env(<span class="s">"DARAJA_PASSKEY"</span>)
+)
+
+let push = try await daraja.stkPush(
+    amount: 150,
+    phone: <span class="s">"0712 345 678"</span>,
+    callbackURL: <span class="s">"https://your-app.example/daraja/callback"</span>,
+    accountReference: <span class="s">"INV-1001"</span>,
+    description: <span class="s">"Invoice 1001"</span>
+)`,
+    },
+  };
+
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panel = document.getElementById("code");
+  function show(tab, focus) {
+    const key = tab.id.replace("tab-", "");
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", tab.id);
+    document.getElementById("install").textContent = samples[key].install;
+    document.getElementById("snippet").innerHTML = samples[key].code;
+    if (focus) tab.focus();
+    try { localStorage.setItem("daraja.lang", key); } catch {}
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => show(tab));
+    tab.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (step) show(tabs[(i + step + tabs.length) % tabs.length], true);
+    });
+  });
+  let saved = null;
+  try { saved = localStorage.getItem("daraja.lang"); } catch {}
+  show(tabs.find((t) => t.id === "tab-" + saved) || tabs[0]);
+</script>
+</body>
+</html>
