@@ -70,6 +70,29 @@ jobs:
         working-directory: packages/python
         run: python -m pip wheel --no-deps . -w dist && ls dist
 
+  php:
+    name: PHP SDK (${{ matrix.php }})
+    runs-on: ubuntu-latest
+    needs: spec-and-sdk
+    strategy:
+      matrix:
+        php: ["8.1", "8.4"]
+    container: php:${{ matrix.php }}-cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Build the Daraja mock
+        run: npm ci && npm run build -w packages/mock
+      - name: Lint and test
+        run: |
+          php -m | grep -qi curl && php -m | grep -qi openssl
+          for file in packages/php/src/*.php packages/php/tests/*.php; do php -l "$file" > /dev/null; done
+          php packages/php/tests/run.php
+
   swift:
     name: Swift SDK
     runs-on: ubuntu-latest
