@@ -19,3 +19,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 dist/
+
+# Kotlin
+packages/kotlin/.gradle/
+packages/kotlin/build/
+.kotlin/
