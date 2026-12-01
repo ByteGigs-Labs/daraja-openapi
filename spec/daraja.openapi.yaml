@@ -193,7 +193,7 @@ paths:
         transaction is being processed"); retry after a few seconds. Querying too
         often, or right after the push, returns HTTP 429: wait at least a few seconds
         before the first query and back off between queries.
-      x-daraja-verified: null
+      x-daraja-verified: "2026-12-01"
       requestBody:
         required: true
         content:
