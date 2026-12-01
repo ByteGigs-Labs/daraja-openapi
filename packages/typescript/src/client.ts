@@ -63,6 +63,17 @@ export type StkStatus =
 
 const REFRESH_MARGIN_MS = 60_000;
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Retry-After may be seconds or an HTTP date. */
+function retryAfter(value: string | null): number | null {
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
+}
+
 /**
  * A small, typed client for Daraja. Request and response types come from the
  * generated OpenAPI schema; this layer adds the parts a spec cannot express:
@@ -171,14 +182,26 @@ export class Daraja {
    * confirm a payment, or to recover one whose callback never arrived.
    */
   async waitForStkResult(
-    input: StkQueryInput & { timeoutMs?: number; intervalMs?: number },
+    input: StkQueryInput & { timeoutMs?: number; intervalMs?: number; initialDelayMs?: number },
   ): Promise<StkStatus> {
     const deadline = Date.now() + (input.timeoutMs ?? 90_000);
-    const interval = Math.max(1000, input.intervalMs ?? 5000);
+    const base = Math.max(1000, input.intervalMs ?? 5000);
+    let wait = base;
+    // Daraja rate-limits a query sent right after the push, so give it a moment first.
+    await sleep(Math.min(input.initialDelayMs ?? 3000, Math.max(0, deadline - Date.now())));
     for (;;) {
-      const status = await this.stkQuery(input);
-      if (status.state !== "pending" || Date.now() + interval > deadline) return status;
-      await new Promise((resolve) => setTimeout(resolve, interval));
+      let status: StkStatus;
+      try {
+        status = await this.stkQuery(input);
+        wait = base;
+      } catch (error) {
+        if (!(error instanceof DarajaError && error.isRateLimited)) throw error;
+        // Back off: honour Retry-After, otherwise double the wait, up to 30 seconds.
+        wait = Math.min(30_000, Math.max(error.retryAfterMs ?? 0, wait * 2));
+        status = { state: "pending" };
+      }
+      if (status.state !== "pending" || Date.now() + wait > deadline) return status;
+      await sleep(wait);
     }
   }
 
@@ -225,11 +248,17 @@ export class Daraja {
     if (!response.ok) {
       const error = (parsed ?? {}) as Partial<Schemas["Error"]>;
       if (response.status === 401) this.token = null;
+      const fallback =
+        response.status === 429
+          ? "Daraja is rate-limiting requests (HTTP 429). Wait, then retry with backoff."
+          : `Daraja returned HTTP ${response.status}`;
       throw new DarajaError(
-        error.errorMessage ?? `Daraja returned HTTP ${response.status}`,
+        error.errorMessage ?? fallback,
         response.status,
         error.errorCode ?? null,
         error.requestId ?? null,
+        retryAfter(response.headers.get("retry-after")),
+        text ? text.slice(0, 500) : null,
       );
     }
     if (parsed === null) throw new DarajaError("Daraja returned an empty or non-JSON response", response.status, null, null);

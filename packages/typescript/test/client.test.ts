@@ -57,7 +57,12 @@ describe("Daraja client against the mock", () => {
       description: "Lost callback",
     });
     expect((await daraja.stkQuery({ checkoutRequestId: response.CheckoutRequestID })).state).toBe("pending");
-    const status = await daraja.waitForStkResult({ checkoutRequestId: response.CheckoutRequestID, intervalMs: 1000, timeoutMs: 5000 });
+    const status = await daraja.waitForStkResult({
+      checkoutRequestId: response.CheckoutRequestID,
+      initialDelayMs: 100,
+      intervalMs: 1000,
+      timeoutMs: 5000,
+    });
     expect(status.state).toBe("paid");
     expect(receiver.received).toHaveLength(0);
   });
@@ -73,6 +78,41 @@ describe("Daraja client against the mock", () => {
     await receiver.next();
     const status = await daraja.stkQuery({ checkoutRequestId: response.CheckoutRequestID });
     expect(status).toMatchObject({ state: "failed", resultCode: 1032, meaning: "The customer cancelled the payment" });
+  });
+
+  it("reports Daraja's rate limit clearly, as the sandbox showed on 2026-12-01", async () => {
+    const limited = createMock({ callbackDelayMs: 60, queryMinIntervalMs: 1500 });
+    const client = new Daraja({
+      consumerKey: "mock-consumer-key",
+      consumerSecret: "mock-consumer-secret",
+      baseUrl: await limited.listen(),
+      shortCode: "174379",
+      passkey: SANDBOX_PASSKEY,
+    });
+    try {
+      const { CheckoutRequestID } = await client.stkPush({
+        amount: 20,
+        phone: "0708374149",
+        callbackUrl: receiver.url,
+        accountReference: "RL-1",
+        description: "Rate limit",
+      });
+      const error = await client.stkQuery({ checkoutRequestId: CheckoutRequestID }).catch((caught) => caught);
+      expect(error).toBeInstanceOf(DarajaError);
+      expect(error).toMatchObject({ status: 429, isRateLimited: true, retryAfterMs: 2000, responseBody: "Too Many Requests" });
+      expect(error.message).toMatch(/rate-limiting/);
+
+      // waitForStkResult backs off through the 429s and still gets the answer.
+      const status = await client.waitForStkResult({
+        checkoutRequestId: CheckoutRequestID,
+        initialDelayMs: 0,
+        intervalMs: 1000,
+        timeoutMs: 12_000,
+      });
+      expect(status.state).toBe("paid");
+    } finally {
+      await limited.close();
+    }
   });
 
   it("caches the token and shares one request between concurrent calls", async () => {

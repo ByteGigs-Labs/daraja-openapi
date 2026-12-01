@@ -57,14 +57,28 @@ describe.runIf(ready)("Daraja sandbox contract", () => {
   });
 
   it("stkPushQuery answers with the spec's shapes", async () => {
-    try {
-      const status = await daraja.stkQuery({ checkoutRequestId });
-      record("stkPushQuery", status.state === "pending" ? [] : conforms("StkPushQueryResponse", status.raw));
-    } catch (error) {
-      const problems = error instanceof DarajaError ? [`${error.errorCode}: ${error.message}`] : [String(error)];
-      record("stkPushQuery", problems);
+    // The sandbox rate-limits a query sent right after the push (seen 2026-12-01),
+    // so wait first and back off on 429, as the spec now tells clients to.
+    let wait = 5000;
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      try {
+        const status = await daraja.stkQuery({ checkoutRequestId });
+        record("stkPushQuery", status.state === "pending" ? [] : conforms("StkPushQueryResponse", status.raw));
+        return;
+      } catch (error) {
+        lastError = error;
+        if (!(error instanceof DarajaError && error.isRateLimited)) break;
+        wait = Math.max(error.retryAfterMs ?? 0, wait * 2);
+      }
     }
-  });
+    const problems =
+      lastError instanceof DarajaError
+        ? [`HTTP ${lastError.status} ${lastError.errorCode ?? ""}: ${lastError.message} | body: ${lastError.responseBody ?? ""}`]
+        : [String(lastError)];
+    record("stkPushQuery", problems);
+  }, 120_000);
 
   afterAll(() => {
     writeFileSync(
