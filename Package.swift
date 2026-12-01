@@ -1,4 +1,6 @@
 // swift-tools-version: 6.0
+// The Swift SDK lives in packages/swift; this manifest sits at the repository
+// root so SwiftPM and Xcode can add the repository by its URL.
 import PackageDescription
 
 let package = Package(
@@ -23,8 +25,9 @@ let package = Package(
                 .product(name: "AsyncHTTPClient", package: "async-http-client"),
                 .product(name: "HTTPTypes", package: "swift-http-types"),
             ],
+            path: "packages/swift/Sources/Daraja",
             plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
         ),
-        .testTarget(name: "DarajaTests", dependencies: ["Daraja"]),
+        .testTarget(name: "DarajaTests", dependencies: ["Daraja"], path: "packages/swift/Tests/DarajaTests"),
     ]
 )

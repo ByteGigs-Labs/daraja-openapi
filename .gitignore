@@ -5,3 +5,8 @@ coverage
 .env.*
 *.log
 contract/results.json
+
+# Swift
+.build/
+.swiftpm/
+Package.resolved

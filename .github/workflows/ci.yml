@@ -57,10 +57,8 @@ jobs:
           node packages/mock/dist/cli.js --port 4010 --delay 300 --quiet &
           for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:4010/__mock/health && break; sleep 0.2; done
       - name: Build (generates the client from the spec)
-        working-directory: packages/swift
         run: swift build --build-tests
       - name: Test
-        working-directory: packages/swift
         env:
           DARAJA_MOCK_URL: http://127.0.0.1:4010
         run: swift test --skip-build
