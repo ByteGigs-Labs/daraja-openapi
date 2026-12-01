@@ -7,7 +7,7 @@ private let mockURL = ProcessInfo.processInfo.environment["DARAJA_MOCK_URL"].fla
 
 @Suite(.enabled(if: mockURL != nil, "Set DARAJA_MOCK_URL to run against the mock"))
 struct MockTests {
-    let daraja = DarajaClient(
+    let daraja = try! DarajaClient(
         consumerKey: "mock-consumer-key",
         consumerSecret: "mock-consumer-secret",
         baseURL: mockURL ?? URL(string: "http://127.0.0.1:1")!,
@@ -26,7 +26,7 @@ struct MockTests {
     }
 
     @Test func wrongCredentialsAreRejected() async {
-        let wrong = DarajaClient(consumerKey: "nope", consumerSecret: "nope", baseURL: daraja.baseURL)
+        let wrong = try DarajaClient(consumerKey: "nope", consumerSecret: "nope", baseURL: daraja.baseURL)
         await #expect(throws: DarajaError.self) { try await wrong.accessToken() }
     }
 

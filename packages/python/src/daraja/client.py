@@ -85,7 +85,9 @@ class _Base:
     ) -> None:
         if not consumer_key or not consumer_secret:
             raise DarajaValidationError("consumer_key", "and consumer_secret are required")
-        self.base_url = (base_url or BASE_URLS[environment]).rstrip("/")
+        if base_url is None and environment not in BASE_URLS:
+            raise DarajaValidationError("environment", 'must be "sandbox" or "production"')
+        self.base_url = f.base_url(base_url or BASE_URLS[environment])
         self.short_code = short_code
         self.initiator_name = initiator_name
         self._passkey = passkey
@@ -103,7 +105,7 @@ class _Base:
 
     @property
     def _allow_http(self) -> bool:
-        return urlsplit(self.base_url).hostname in {"localhost", "127.0.0.1", "::1"}
+        return urlsplit(self.base_url).hostname in f.LOCAL_HOSTS
 
     def _cached_token(self) -> str | None:
         if self._token and self._token[1] - time.monotonic() > _REFRESH_MARGIN:
@@ -426,7 +428,7 @@ class Daraja(_Base):
 
     def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         try:
-            return self._http.request(method, self.base_url + path, **kwargs)
+            return self._http.request(method, self.base_url + path, follow_redirects=False, **kwargs)
         except httpx.HTTPError as error:
             raise DarajaError(f"Could not reach Daraja: {error}") from error
 
@@ -648,7 +650,7 @@ class AsyncDaraja(_Base):
 
     async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         try:
-            return await self._http.request(method, self.base_url + path, **kwargs)
+            return await self._http.request(method, self.base_url + path, follow_redirects=False, **kwargs)
         except httpx.HTTPError as error:
             raise DarajaError(f"Could not reach Daraja: {error}") from error
 

@@ -112,3 +112,23 @@ def test_error_helpers():
     assert DarajaError("x", status=500, error_code="500.001.1001").is_pending
     assert DarajaError("Invalid API call as no apiproduct match found", status=401).is_product_missing
     assert DarajaError("slow down", status=429).is_rate_limited
+
+
+def test_base_url_must_be_https_except_locally():
+    from daraja import Daraja
+
+    with pytest.raises(DarajaValidationError, match="https"):
+        Daraja("k", "s", base_url="http://evil.example")
+    with pytest.raises(DarajaValidationError, match="credentials"):
+        Daraja("k", "s", base_url="https://user:pw@sandbox.safaricom.co.ke")
+    with pytest.raises(DarajaValidationError, match="sandbox"):
+        Daraja("k", "s", environment="prod")  # type: ignore[arg-type]
+    with Daraja("k", "s", base_url="http://127.0.0.1:4010///") as local:
+        assert local.base_url == "http://127.0.0.1:4010"
+
+
+def test_redirects_are_never_followed():
+    from daraja import Daraja
+
+    with Daraja("k", "s") as client:
+        assert client._http.follow_redirects is False

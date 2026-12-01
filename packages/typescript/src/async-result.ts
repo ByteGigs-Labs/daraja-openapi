@@ -27,7 +27,9 @@ const list = (value: KeyValue | KeyValue[] | undefined): KeyValue[] =>
 export function parseAsyncResult(body: unknown): AsyncResult | null {
   const result = (body as RawAsyncResult | null)?.Result;
   if (!result || typeof result !== "object" || typeof result.ConversationID !== "string") return null;
-  const params: Record<string, string | number> = {};
+  // A null-prototype object: callbacks are unsigned, and a forged "__proto__" or
+  // "constructor" key must not reach Object.prototype.
+  const params: Record<string, string | number> = Object.create(null);
   for (const item of list(result.ResultParameters?.ResultParameter)) {
     if (typeof item?.Key === "string" && item.Value !== undefined) params[item.Key] = item.Value;
   }

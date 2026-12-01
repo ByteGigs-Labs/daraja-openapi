@@ -19,6 +19,11 @@ export class DarajaError extends Error {
     return this.status === 429;
   }
 
+  /** Your Daraja app doesn't include this API product (HTTP 401 "no apiproduct match found"). */
+  get isProductMissing() {
+    return this.status === 401 && /no apiproduct match/i.test(this.message);
+  }
+
   /** True while a customer is still answering an STK prompt (`500.001.1001`). */
   get isPending() {
     return this.errorCode === "500.001.1001";

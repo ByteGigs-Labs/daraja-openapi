@@ -35,7 +35,7 @@ const skipped = (operation: string, error: unknown) => {
 };
 
 const record = (operation: string, problems: string[]) => {
-  results[operation] = { passed: problems.length === 0, detail: problems.join("; ") };
+  results[operation] = { passed: problems.length === 0, detail: scrub(problems.join("; ")) };
   expect(problems).toEqual([]);
 };
 
@@ -167,7 +167,7 @@ describe.runIf(ready)("Daraja sandbox contract", () => {
     for (const [operation, call] of calls) {
       try {
         const problems = conforms("AsyncAccepted", await call());
-        results[operation] = { passed: problems.length === 0, detail: problems.join("; ") };
+        results[operation] = { passed: problems.length === 0, detail: scrub(problems.join("; ")) };
       } catch (error) {
         if (productMissing(error)) skipped(operation, error);
         else results[operation] = { passed: false, detail: describe_(error) };
@@ -179,17 +179,38 @@ describe.runIf(ready)("Daraja sandbox contract", () => {
   }, 120_000);
 
   afterAll(() => {
+    // Only operation names, pass/fail and scrubbed details reach this file, which is
+    // uploaded as an artifact of a public repository (CodeQL js/http-to-file-access).
+    const safe = Object.fromEntries(
+      Object.entries(results)
+        .filter(([operation]) => /^[A-Za-z]{1,40}$/.test(operation))
+        .map(([operation, result]) => [operation, { passed: result.passed === true, detail: scrub(String(result.detail ?? "")) }]),
+    );
     writeFileSync(
       new URL("./results.json", import.meta.url),
-      JSON.stringify({ checkedAt: new Date().toISOString(), results }, null, 2),
+      JSON.stringify({ checkedAt: new Date().toISOString(), results: safe }, null, 2),
     );
   });
 });
 
+/**
+ * What a failure looks like in the public log, artifact and drift issue. Daraja's
+ * raw body is never included: only its status, error code and a scrubbed, short
+ * message, with anything that looks like a phone number, token or secret masked.
+ */
+export function scrub(text: string): string {
+  return text
+    .replace(/\b(?:254|0)?[17]\d{8}\b/g, "[phone]")
+    .replace(/\b[A-Za-z0-9+/_-]{24,}={0,2}/g, "[redacted]")
+    .replace(/[\r\n\t]+/g, " ")
+    .slice(0, 200);
+}
+
 function describe_(error: unknown) {
-  return error instanceof DarajaError
-    ? `HTTP ${error.status} ${error.errorCode ?? ""}: ${error.message} | body: ${error.responseBody ?? ""}`
-    : String(error);
+  if (error instanceof DarajaError) {
+    return scrub(`HTTP ${error.status ?? "?"} ${error.errorCode ?? ""}: ${error.message}`.trim());
+  }
+  return scrub(error instanceof Error ? error.message : String(error));
 }
 
 describe.skipIf(ready)("Daraja sandbox contract", () => {

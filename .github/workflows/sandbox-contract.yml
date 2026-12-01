@@ -72,9 +72,15 @@ jobs:
             const fs = require("node:fs");
             let results = {};
             try { results = JSON.parse(fs.readFileSync("contract/results.json", "utf8")).results; } catch {}
-            const failing = Object.entries(results).filter(([, r]) => !r.passed);
+            const failing = Object.entries(results).filter(([op, r]) => /^[A-Za-z]{1,40}$/.test(op) && !r.passed);
+            // The detail was scrubbed by the test; keep it inert in Markdown too:
+            // no table breaks, mentions, links or HTML.
+            const inert = (text) => String(text ?? "").slice(0, 200)
+              .replace(/[|<>\[\]()`*_~#]/g, " ")
+              .replace(/@/g, "@\u200b")
+              .replace(/https?:\/\//gi, "");
             const rows = failing.length
-              ? failing.map(([op, r]) => `| \`${op}\` | ${r.detail.replace(/\|/g, "\\|").slice(0, 300)} |`).join("\n")
+              ? failing.map(([op, r]) => `| \`${op}\` | ${inert(r.detail)} |`).join("\n")
               : "| (run failed before any operation was checked) | see the workflow log |";
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const body = [

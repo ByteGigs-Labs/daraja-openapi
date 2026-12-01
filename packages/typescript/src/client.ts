@@ -2,7 +2,9 @@ import type { components } from "./generated/schema.js";
 import { DarajaError, DarajaValidationError } from "./errors.js";
 import {
   darajaTimestamp,
+  isLocalBaseUrl,
   normalizePhone,
+  requireBaseUrl,
   requireCallbackUrl,
   requireLength,
   requireShortCode,
@@ -192,17 +194,29 @@ export class Daraja {
       throw new DarajaValidationError("consumerKey", "consumerKey and consumerSecret are required");
     }
     this.options = options;
-    this.baseUrl = (options.baseUrl ?? BASE_URLS[options.environment ?? "sandbox"]).replace(/\/+$/, "");
+    const environment = options.environment ?? "sandbox";
+    if (!options.baseUrl && !(environment in BASE_URLS)) {
+      throw new DarajaValidationError("environment", 'must be "sandbox" or "production"');
+    }
+    this.baseUrl = requireBaseUrl(options.baseUrl ?? BASE_URLS[environment]);
     this.fetchImpl = options.fetch ?? globalThis.fetch;
   }
 
-  /** Never print credentials, even by accident. */
+  /** Never print credentials, even by accident: JSON.stringify, console.log and util.inspect all see this. */
   toJSON() {
     return {
       baseUrl: this.baseUrl,
       shortCode: this.options.shortCode ?? null,
       initiatorName: this.options.initiatorName ?? null,
     };
+  }
+
+  [Symbol.for("nodejs.util.inspect.custom")]() {
+    return { Daraja: this.toJSON() };
+  }
+
+  toString() {
+    return `Daraja(${this.baseUrl})`;
   }
 
   /** A cached access token, refreshed a minute before it expires. Concurrent callers share one request. */
@@ -386,7 +400,7 @@ export class Daraja {
       ResultURL: this.resultUrls(input).ResultURL,
       QueueTimeOutURL: this.resultUrls(input).QueueTimeOutURL,
     };
-    if (input.occasion) body.Occasion = input.occasion;
+    if (input.occasion) body.Occasion = requireLength("occasion", input.occasion, 100);
     return this.post("/mpesa/reversal/v1/request", body);
   }
 
@@ -405,7 +419,7 @@ export class Daraja {
     else if (input.originatorConversationId) {
       body.OriginatorConversationID = requireLength("originatorConversationId", input.originatorConversationId, 64);
     } else throw new DarajaValidationError("transactionId", "or originatorConversationId is required");
-    if (input.occasion) body.Occasion = input.occasion;
+    if (input.occasion) body.Occasion = requireLength("occasion", input.occasion, 100);
     return this.post("/mpesa/transactionstatus/v1/query", body);
   }
 
@@ -497,8 +511,7 @@ export class Daraja {
 
   private allowsHttpCallbacks() {
     // Only a local mock can call back over http; real Daraja requires https.
-    const host = new URL(this.baseUrl).hostname;
-    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+    return isLocalBaseUrl(this.baseUrl);
   }
 
   private async request<T>(
@@ -516,6 +529,9 @@ export class Daraja {
           ...(init.body ? { "Content-Type": "application/json" } : {}),
         },
         body: init.body ? JSON.stringify(init.body) : undefined,
+        // Daraja never redirects. Following one would send the bearer token or
+        // Basic credentials to wherever it pointed.
+        redirect: "error",
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 30_000),
       });
     } catch (error) {

@@ -91,6 +91,7 @@ function later(ctx: BusinessContext, run: () => Promise<void>) {
 async function post(ctx: BusinessContext, url: string, body: unknown) {
   try {
     const response = await fetch(url, {
+      redirect: "manual",
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
