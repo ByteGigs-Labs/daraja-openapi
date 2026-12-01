@@ -560,6 +560,7 @@ export interface components {
             ResponseCode: string;
             RequestID?: string;
             ResponseDescription: string;
+            /** @description A PNG image, base64-encoded. */
             QRCode: string;
         };
     };
@@ -599,7 +600,7 @@ export interface components {
          *     match found" means your Daraja app does not have this API product enabled:
          *     add it to the app on the Daraja portal, then request a new access token.
          */
-        Error: {
+        ErrorResponse: {
             headers: {
                 [name: string]: unknown;
             };
@@ -648,8 +649,8 @@ export interface operations {
                     "application/json": components["schemas"]["AccessToken"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
         };
     };
     stkPush: {
@@ -698,10 +699,10 @@ export interface operations {
                     "application/json": components["schemas"]["StkPushResponse"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
             429: components["responses"]["RateLimited"];
-            500: components["responses"]["Error"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     stkPushQuery: {
@@ -744,10 +745,10 @@ export interface operations {
                     "application/json": components["schemas"]["StkPushQueryResponse"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
             429: components["responses"]["RateLimited"];
-            500: components["responses"]["Error"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     c2bRegisterUrl: {
@@ -787,9 +788,9 @@ export interface operations {
                     "application/json": components["schemas"]["C2bRegisterUrlResponse"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     c2bSimulate: {
@@ -830,9 +831,9 @@ export interface operations {
                     "application/json": components["schemas"]["C2bRegisterUrlResponse"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     b2cPayment: {
@@ -864,9 +865,9 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["AsyncAccepted"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     b2bPayment: {
@@ -900,9 +901,9 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["AsyncAccepted"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     reversal: {
@@ -933,9 +934,9 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["AsyncAccepted"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     transactionStatus: {
@@ -965,9 +966,9 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["AsyncAccepted"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     accountBalance: {
@@ -996,9 +997,9 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["AsyncAccepted"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
     dynamicQr: {
@@ -1041,9 +1042,9 @@ export interface operations {
                     "application/json": components["schemas"]["DynamicQrResponse"];
                 };
             };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            500: components["responses"]["Error"];
+            400: components["responses"]["ErrorResponse"];
+            401: components["responses"]["ErrorResponse"];
+            500: components["responses"]["ErrorResponse"];
         };
     };
 }

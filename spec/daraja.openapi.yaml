@@ -90,9 +90,9 @@ paths:
                 access_token: c9SQxWWhmdVRlyh0zh8gZDTkubVF
                 expires_in: "3599"
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
 
   /mpesa/stkpush/v1/processrequest:
     post:
@@ -136,13 +136,13 @@ paths:
                 ResponseDescription: Success. Request accepted for processing
                 CustomerMessage: Success. Request accepted for processing
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         stkResult:
           "{$request.body#/CallBackURL}":
@@ -234,13 +234,13 @@ paths:
                 ResultCode: "0"
                 ResultDesc: The service request is processed successfully.
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
 
   /mpesa/c2b/v2/registerurl:
     post:
@@ -280,11 +280,11 @@ paths:
                 ResponseCode: "0"
                 ResponseDescription: success
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         c2bValidation:
           "{$request.body#/ValidationURL}":
@@ -375,11 +375,11 @@ paths:
                 ResponseCode: "0"
                 ResponseDescription: Accept the service request successfully.
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
 
   /mpesa/b2c/v3/paymentrequest:
     post:
@@ -415,11 +415,11 @@ paths:
         "200":
           $ref: "#/components/responses/AsyncAccepted"
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         result:
           $ref: "#/components/callbacks/AsyncResult"
@@ -460,11 +460,11 @@ paths:
         "200":
           $ref: "#/components/responses/AsyncAccepted"
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         result:
           $ref: "#/components/callbacks/AsyncResult"
@@ -502,11 +502,11 @@ paths:
         "200":
           $ref: "#/components/responses/AsyncAccepted"
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         result:
           $ref: "#/components/callbacks/AsyncResult"
@@ -544,11 +544,11 @@ paths:
         "200":
           $ref: "#/components/responses/AsyncAccepted"
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         result:
           $ref: "#/components/callbacks/AsyncResult"
@@ -584,11 +584,11 @@ paths:
         "200":
           $ref: "#/components/responses/AsyncAccepted"
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
       callbacks:
         result:
           $ref: "#/components/callbacks/AsyncResult"
@@ -630,11 +630,11 @@ paths:
                 ResponseDescription: QR Code Successfully Generated.
                 QRCode: iVBORw0KGgoAAAANSUhEUgAAASwAAAEsAQAAAABRBrPYAAAD
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "401":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
         "500":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/ErrorResponse"
 
 components:
   callbacks:
@@ -728,7 +728,7 @@ components:
           description: Seconds to wait, when Daraja sends it.
           schema:
             type: string
-    Error:
+    ErrorResponse:
       description: |
         Daraja rejected the request. An HTTP 401 with "Invalid API call as no apiproduct
         match found" means your Daraja app does not have this API product enabled:
@@ -784,7 +784,6 @@ components:
 
     StkPassword:
       type: string
-      contentEncoding: base64
       description: Base64 of `BusinessShortCode + Passkey + Timestamp`.
 
     StkPushRequest:
@@ -955,7 +954,6 @@ components:
 
     SecurityCredential:
       type: string
-      contentEncoding: base64
       description: |
         The initiator's password encrypted with Safaricom's public certificate
         (RSA, PKCS #1 v1.5 padding), base64-encoded. The sandbox and production use
@@ -1381,5 +1379,4 @@ components:
           type: string
         QRCode:
           type: string
-          contentEncoding: base64
-          contentMediaType: image/png
+          description: A PNG image, base64-encoded.

@@ -32,7 +32,7 @@ public enum DarajaError: Error, Sendable, Equatable, CustomStringConvertible {
 }
 
 extension DarajaError {
-    static func from(status: Int, _ response: Components.Responses.Error) -> DarajaError {
+    static func from(status: Int, _ response: Components.Responses.ErrorResponse) -> DarajaError {
         guard case let .json(body) = response.body else {
             return .api(status: status, errorCode: nil, message: "Daraja returned HTTP \(status)", requestId: nil)
         }
