@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { type BusinessContext, handleBusiness } from "./business.js";
+import { BoundedMap } from "./bounded-map.js";
 
 /**
  * A local stand-in for the Daraja API: it accepts the same requests, answers
@@ -171,17 +172,17 @@ export function createMock(options: MockOptions = {}) {
   const httpMode = options.allowHttpCallbacks ?? "localhost";
   const log = options.log ?? (() => undefined);
   const queryGap = options.queryMinIntervalMs ?? 0;
-  const lastTouched = new Map<string, number>();
+  const lastTouched = new BoundedMap<string, number>();
 
-  const tokens = new Map<string, number>();
-  const transactions = new Map<string, MockTransaction>();
+  const tokens = new BoundedMap<string, number>();
+  const transactions = new BoundedMap<string, MockTransaction>();
   const timers = new Set<NodeJS.Timeout>();
   const business: BusinessContext = {
     delay,
     log,
     timers,
-    receipts: new Map(),
-    c2bUrls: new Map(),
+    receipts: new BoundedMap(),
+    c2bUrls: new BoundedMap(1_000),
     c2bValidation: options.c2bValidation ?? false,
     securityCredential: options.securityCredential ?? null,
     urlAllowed: (value) => {
@@ -219,6 +220,7 @@ export function createMock(options: MockOptions = {}) {
     }
     try {
       const response = await fetch(tx.callbackUrl, {
+        redirect: "manual", // like Daraja: a callback is one POST, never a chain of redirects
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(callbackBody(tx)),

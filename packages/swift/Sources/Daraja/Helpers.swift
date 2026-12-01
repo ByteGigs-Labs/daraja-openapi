@@ -82,6 +82,26 @@ public enum DarajaFormat {
         return value
     }
 
+    static let localHosts: Set<String> = ["localhost", "127.0.0.1", "::1", "[::1]"]
+
+    /// Your consumer secret travels to this URL, so it must be https, except for a
+    /// mock on this machine. No credentials, query or fragment.
+    static func baseURL(_ url: URL) throws(DarajaError) -> URL {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host, !host.isEmpty else {
+            throw .invalid(field: "baseURL", reason: "must be a full URL")
+        }
+        guard scheme == "https" || (scheme == "http" && localHosts.contains(host)) else {
+            throw .invalid(field: "baseURL", reason: "must use https:// (http is allowed only for localhost)")
+        }
+        guard url.user == nil, url.password == nil, url.query == nil, url.fragment == nil else {
+            throw .invalid(field: "baseURL", reason: "must not contain credentials, a query or a fragment")
+        }
+        var text = url.absoluteString
+        while text.hasSuffix("/") { text.removeLast() }
+        guard let trimmed = URL(string: text) else { throw .invalid(field: "baseURL", reason: "must be a full URL") }
+        return trimmed
+    }
+
     static func url(_ value: String, field: String, allowHTTP: Bool) throws(DarajaError) -> String {
         guard let url = URL(string: value), let scheme = url.scheme?.lowercased(), url.host != nil else {
             throw .invalid(field: field, reason: "must be a full URL")

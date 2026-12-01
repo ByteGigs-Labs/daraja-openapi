@@ -21,7 +21,7 @@ Kenyan timestamps, phone formats and pending STK results.
 ```swift
 import Daraja
 
-let daraja = DarajaClient(
+let daraja = try DarajaClient(
     consumerKey: env("DARAJA_CONSUMER_KEY"),
     consumerSecret: env("DARAJA_CONSUMER_SECRET"),
     environment: .sandbox,
@@ -65,7 +65,7 @@ printf %s "$INITIATOR_PASSWORD" \
 ```
 
 ```swift
-let daraja = DarajaClient(
+let daraja = try DarajaClient(
     consumerKey: key, consumerSecret: secret, shortCode: "600996",
     initiator: .init(name: "testapi", securityCredential: env("DARAJA_SECURITY_CREDENTIAL"))
 )
@@ -94,7 +94,7 @@ DARAJA_MOCK_URL=http://127.0.0.1:4010 swift test
 ```
 
 ```swift
-let daraja = DarajaClient(consumerKey: "mock-consumer-key", consumerSecret: "mock-consumer-secret",
+let daraja = try DarajaClient(consumerKey: "mock-consumer-key", consumerSecret: "mock-consumer-secret",
                           baseURL: URL(string: "http://127.0.0.1:4010")!, shortCode: "174379",
                           passkey: "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919")
 ```

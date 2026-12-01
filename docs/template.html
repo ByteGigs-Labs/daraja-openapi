@@ -304,7 +304,7 @@ val push = daraja.stkPush(
       install: '.package(url: "https://github.com/ByteGigs-Labs/daraja-openapi", from: "0.2.0")',
       code: `<span class="c">import Daraja</span>
 
-let daraja = DarajaClient(
+let daraja = try DarajaClient(
     consumerKey: env(<span class="s">"DARAJA_CONSUMER_KEY"</span>),
     consumerSecret: env(<span class="s">"DARAJA_CONSUMER_SECRET"</span>),
     environment: .sandbox,

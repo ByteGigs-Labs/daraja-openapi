@@ -61,7 +61,7 @@ public class Daraja(
         .followRedirects(HttpClient.Redirect.NEVER)
         .build(),
 ) {
-    public val baseUrl: String = (baseUrl ?: environment.url).trimEnd('/')
+    public val baseUrl: String = DarajaFormat.baseUrl(baseUrl ?: environment.url)
     private val basic = Base64.getEncoder().encodeToString("$consumerKey:$consumerSecret".toByteArray())
     private val tokenLock = Mutex()
     @Volatile private var token: Pair<String, TimeSource.Monotonic.ValueTimeMark>? = null
@@ -360,7 +360,7 @@ public class Daraja(
 
     // --- internals -------------------------------------------------------------------
 
-    private val allowsHttp: Boolean get() = URI(baseUrl).host in setOf("localhost", "127.0.0.1", "[::1]")
+    private val allowsHttp: Boolean get() = URI(baseUrl).host in DarajaFormat.LOCAL_HOSTS
 
     private fun code(shortCode: String?): String = DarajaFormat.shortCode(shortCode ?: this.shortCode)
 

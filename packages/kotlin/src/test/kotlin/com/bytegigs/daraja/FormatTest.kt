@@ -76,4 +76,11 @@ class FormatTest {
         assertTrue(DarajaException("Invalid API call as no apiproduct match found", status = 401).isProductMissing)
         assertFalse(DarajaException("x", status = 400).isRateLimited)
     }
+
+    @Test
+    fun `base URL must be https except locally`() {
+        assertFailsWith<DarajaValidationException> { Daraja("k", "s", baseUrl = "http://evil.example") }
+        assertFailsWith<DarajaValidationException> { Daraja("k", "s", baseUrl = "https://u:p@sandbox.safaricom.co.ke") }
+        assertEquals("http://127.0.0.1:4010", Daraja("k", "s", baseUrl = "http://127.0.0.1:4010///").baseUrl)
+    }
 }

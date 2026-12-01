@@ -65,6 +65,29 @@ public object DarajaFormat {
         return value
     }
 
+    internal val LOCAL_HOSTS: Set<String> = setOf("localhost", "127.0.0.1", "[::1]", "::1")
+
+    /**
+     * Your consumer secret travels to this URL, so it must be https, except for a
+     * mock on this machine. No credentials, query or fragment.
+     */
+    internal fun baseUrl(value: String): String {
+        val uri = try {
+            URI(value)
+        } catch (_: Exception) {
+            null
+        }
+        val host = uri?.host
+        if (uri?.scheme == null || host == null) throw DarajaValidationException("baseUrl", "must be a full URL")
+        if (uri.scheme != "https" && !(uri.scheme == "http" && host in LOCAL_HOSTS)) {
+            throw DarajaValidationException("baseUrl", "must use https:// (http is allowed only for localhost)")
+        }
+        if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
+            throw DarajaValidationException("baseUrl", "must not contain credentials, a query or a fragment")
+        }
+        return value.trimEnd('/')
+    }
+
     internal fun url(value: String, field: String, allowHttp: Boolean): String {
         val uri = try {
             URI(value)

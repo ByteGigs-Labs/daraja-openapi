@@ -253,5 +253,13 @@ test('unreachable Daraja is a DarajaException', function (): void {
     throws(DarajaException::class, fn () => (new Daraja('k', 's', baseUrl: 'http://127.0.0.1:1'))->accessToken(), 'reach');
 });
 
+echo "Hardening\n";
+test('base URL must be https except locally', function (): void {
+    throws(ValidationException::class, fn () => new Daraja('k', 's', baseUrl: 'http://evil.example'), 'https');
+    throws(ValidationException::class, fn () => new Daraja('k', 's', baseUrl: 'https://u:p@sandbox.safaricom.co.ke'), 'credentials');
+    throws(ValidationException::class, fn () => new Daraja('k', 's', environment: 'prod'), 'sandbox');
+    check((new Daraja('k', 's', baseUrl: 'http://127.0.0.1:4010///'))->baseUrl === 'http://127.0.0.1:4010', 'trimmed');
+});
+
 echo "\n{$passed} passed, " . count($failed) . " failed\n";
 exit($failed === [] ? 0 : 1);

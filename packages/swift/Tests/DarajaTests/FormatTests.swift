@@ -48,6 +48,28 @@ import Testing
     }
 }
 
+@Suite struct HardeningTests {
+    @Test func baseURLMustBeHTTPSExceptLocally() throws {
+        #expect(throws: DarajaError.self) {
+            try DarajaClient(consumerKey: "k", consumerSecret: "s", baseURL: URL(string: "http://evil.example")!)
+        }
+        #expect(throws: DarajaError.self) {
+            try DarajaClient(consumerKey: "k", consumerSecret: "s", baseURL: URL(string: "https://u:p@sandbox.safaricom.co.ke")!)
+        }
+        let local = try DarajaClient(consumerKey: "k", consumerSecret: "s", baseURL: URL(string: "http://127.0.0.1:4010///")!)
+        #expect(local.baseURL.absoluteString == "http://127.0.0.1:4010")
+    }
+
+    @Test func secretsNeverAppearWhenLogged() throws {
+        let client = try DarajaClient(consumerKey: "k", consumerSecret: "TOP-SECRET", passkey: "PASSKEY-SECRET")
+        var dumped = ""
+        dump(client, to: &dumped)
+        for text in [dumped, String(describing: client), String(reflecting: client)] {
+            #expect(!text.contains("TOP-SECRET") && !text.contains("PASSKEY-SECRET"))
+        }
+    }
+}
+
 @Suite struct CallbackTests {
     @Test func paidCallback() throws {
         let json = """

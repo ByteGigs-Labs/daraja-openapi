@@ -78,6 +78,30 @@ final class Format
         return $value;
     }
 
+    /** Hosts where a local mock may be reached over plain http. */
+    public const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
+
+    /**
+     * Your consumer secret travels to this URL, so it must be https, except for a
+     * mock on this machine. No credentials, query or fragment.
+     */
+    public static function baseUrl(string $value): string
+    {
+        $parts = parse_url($value);
+        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            throw new ValidationException('baseUrl', 'must be a full URL');
+        }
+        $scheme = strtolower($parts['scheme']);
+        $local = in_array(strtolower($parts['host']), self::LOCAL_HOSTS, true);
+        if ($scheme !== 'https' && !($scheme === 'http' && $local)) {
+            throw new ValidationException('baseUrl', 'must use https:// (http is allowed only for localhost)');
+        }
+        if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
+            throw new ValidationException('baseUrl', 'must not contain credentials, a query or a fragment');
+        }
+        return rtrim($value, '/');
+    }
+
     public static function url(string $value, string $field, bool $allowHttp): string
     {
         $parts = parse_url($value);

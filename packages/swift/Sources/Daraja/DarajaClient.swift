@@ -1,6 +1,21 @@
+import AsyncHTTPClient
 import Foundation
 import OpenAPIAsyncHTTPClient
 import OpenAPIRuntime
+
+/// One process-wide HTTP client that never follows redirects: Daraja doesn't
+/// redirect, and following one would forward the bearer token or Basic
+/// credentials. Static, so it is never deallocated without a shutdown.
+enum DarajaHTTP {
+    static let client = HTTPClient(
+        eventLoopGroupProvider: .singleton,
+        configuration: HTTPClient.Configuration(redirectConfiguration: .disallow)
+    )
+
+    static func transport() -> any ClientTransport {
+        AsyncHTTPClientTransport(configuration: .init(client: client))
+    }
+}
 
 /// A typed Daraja client. Requests and responses are generated from the
 /// OpenAPI spec by swift-openapi-generator and sent with AsyncHTTPClient; this
@@ -51,8 +66,8 @@ public final class DarajaClient: Sendable {
         passkey: String? = nil,
         initiator: Initiator? = nil,
         transport: (any ClientTransport)? = nil
-    ) {
-        let url = baseURL ?? environment.url
+    ) throws(DarajaError) {
+        let url = try DarajaFormat.baseURL(baseURL ?? environment.url)
         self.baseURL = url
         self.shortCode = shortCode
         self.passkey = passkey
@@ -62,13 +77,13 @@ public final class DarajaClient: Sendable {
         // Only ever sends Basic auth, to the token endpoint.
         let tokenClient = Client(
             serverURL: url,
-            transport: transport ?? AsyncHTTPClientTransport(),
+            transport: transport ?? DarajaHTTP.transport(),
             middlewares: [AuthMiddleware(basic: basic, bearer: { "" }, onUnauthorized: {})]
         )
         self.tokenClient = tokenClient
         self.raw = Client(
             serverURL: url,
-            transport: transport ?? AsyncHTTPClientTransport(),
+            transport: transport ?? DarajaHTTP.transport(),
             middlewares: [
                 AuthMiddleware(
                     basic: basic,
@@ -101,7 +116,7 @@ public final class DarajaClient: Sendable {
     }
 
     var allowsHTTPCallbacks: Bool {
-        ["localhost", "127.0.0.1", "::1"].contains(baseURL.host ?? "")
+        DarajaFormat.localHosts.contains(baseURL.host ?? "")
     }
 
     func credentials(_ shortCode: String?, _ passkey: String?) throws(DarajaError) -> (String, String) {
@@ -121,5 +136,14 @@ public final class DarajaClient: Sendable {
             throw .invalid(field: "initiator", reason: "is required for this API (name and security credential)")
         }
         return initiator
+    }
+}
+
+// Never print credentials: print(), dump() and debugger views see only these.
+extension DarajaClient: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String { "DarajaClient(\(baseURL.absoluteString))" }
+    public var debugDescription: String { description }
+    public var customMirror: Mirror {
+        Mirror(self, children: ["baseURL": baseURL, "shortCode": shortCode as Any], displayStyle: .class)
     }
 }

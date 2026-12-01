@@ -20,7 +20,8 @@ export function parseDarajaTimestamp(value: string | number): Date | null {
   if (!match) return null;
   const [, y, mo, d, h, mi, s] = match.map(Number) as [number, number, number, number, number, number, number];
   const date = new Date(Date.UTC(y, mo - 1, d, h - 3, mi, s));
-  return Number.isNaN(date.getTime()) ? null : date;
+  // Date.UTC rolls month 13 into the next year; only accept dates that round-trip.
+  return Number.isNaN(date.getTime()) || darajaTimestamp(date) !== text ? null : date;
 }
 
 /** Base64 of shortcode + passkey + timestamp, as STK Push and STK Query require. */
@@ -66,4 +67,35 @@ export function requireCallbackUrl(value: string, allowHttp: boolean, field = "c
     throw new DarajaValidationError(field, "must use https://");
   }
   return url.toString();
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * The Daraja base URL. Your consumer secret travels to it, so it must be https,
+ * except for a mock on this machine. Trailing slashes are trimmed without a
+ * regular expression (a backtracking pattern here is a ReDoS risk).
+ */
+export function requireBaseUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new DarajaValidationError("baseUrl", "must be a full URL");
+  }
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname))) {
+    throw new DarajaValidationError("baseUrl", "must use https:// (http is allowed only for localhost)");
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new DarajaValidationError("baseUrl", "must not contain credentials, a query or a fragment");
+  }
+  let text = url.toString();
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 47 /* "/" */) end--;
+  text = text.slice(0, end);
+  return text;
+}
+
+export function isLocalBaseUrl(baseUrl: string): boolean {
+  return LOCAL_HOSTS.has(new URL(baseUrl).hostname);
 }

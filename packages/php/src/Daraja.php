@@ -47,7 +47,7 @@ final class Daraja
         if ($baseUrl === null && !in_array($environment, ['sandbox', 'production'], true)) {
             throw new ValidationException('environment', 'must be "sandbox" or "production"');
         }
-        $this->baseUrl = rtrim($baseUrl ?? ($environment === 'production' ? self::PRODUCTION : self::SANDBOX), '/');
+        $this->baseUrl = Format::baseUrl($baseUrl ?? ($environment === 'production' ? self::PRODUCTION : self::SANDBOX));
         $this->basic = base64_encode("{$consumerKey}:{$consumerSecret}");
         // One token per app and environment; the key never contains the secret itself.
         $this->tokenKey = 'daraja.token.' . hash('sha256', $this->baseUrl . "\0" . $consumerKey . "\0" . $consumerSecret);
@@ -374,7 +374,7 @@ final class Daraja
 
     private function allowsHttp(): bool
     {
-        return in_array(parse_url($this->baseUrl, PHP_URL_HOST), ['localhost', '127.0.0.1', '[::1]', '::1'], true);
+        return in_array(parse_url($this->baseUrl, PHP_URL_HOST), Format::LOCAL_HOSTS, true);
     }
 
     private function code(?string $shortCode): string

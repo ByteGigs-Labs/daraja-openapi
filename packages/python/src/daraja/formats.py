@@ -76,3 +76,19 @@ def url(value: str, field: str, allow_http: bool) -> str:
     if parts.scheme != "https" and not (allow_http and parts.scheme == "http"):
         raise DarajaValidationError(field, "must use https://")
     return str(value)
+
+
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def base_url(value: str) -> str:
+    """Your consumer secret travels to this URL, so it must be https, except for a
+    mock on this machine. No credentials, query or fragment."""
+    parts = urlsplit(str(value))
+    if not parts.scheme or not parts.hostname:
+        raise DarajaValidationError("base_url", "must be a full URL")
+    if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
+        raise DarajaValidationError("base_url", "must use https:// (http is allowed only for localhost)")
+    if parts.username or parts.password or parts.query or parts.fragment:
+        raise DarajaValidationError("base_url", "must not contain credentials, a query or a fragment")
+    return str(value).rstrip("/")
