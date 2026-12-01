@@ -21,8 +21,8 @@ info:
     Push Query before you deliver goods, or receive callbacks through a gateway that
     verifies and reconciles them.
   license:
-    name: MIT
-    identifier: MIT
+    name: Apache 2.0
+    identifier: Apache-2.0
   contact:
     name: daraja-openapi maintainers
     url: https://github.com/ByteGigs-Labs/daraja-openapi
