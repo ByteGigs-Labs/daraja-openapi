@@ -21,10 +21,11 @@ const escape = (value) =>
 const slugify = (text) =>
   String(text)
     .toLowerCase()
-    .replace(/<[^>]+>/g, "")
-    .replace(/&[a-z]+;/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+
+const decodeEntities = (text) =>
+  text.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[e]);
 
 const highlight = (code, lang) => {
   const language = hljs.getLanguage(lang) ? lang : "plaintext";
@@ -44,11 +45,13 @@ function renderMarkdown(source) {
       heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens);
         if (depth === 1) return ""; // the page title comes from the layout
-        let id = slugify(html) || "section";
+        // Plain text from the tokens, never by stripping tags out of HTML.
+        const text = decodeEntities(this.parser.parseInline(tokens, this.parser.textRenderer));
+        let id = slugify(text) || "section";
         const n = seen.get(id) ?? 0;
         seen.set(id, n + 1);
         if (n) id = `${id}-${n}`;
-        if (depth <= 3) toc.push({ depth, id, text: html.replace(/<[^>]+>/g, "") });
+        if (depth <= 3) toc.push({ depth, id, text });
         return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${html}</h${depth}>\n`;
       },
       code({ text, lang }) {
@@ -505,7 +508,7 @@ writeFileSync(
 );
 
 // Search index: titles, headings and a little text per page.
-const strip = (html) => html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ").replace(/\s+/g, " ").trim();
+const strip = (html) => html.replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim();
 writeFileSync(
   `${OUT}/search-index.json`,
   JSON.stringify(
