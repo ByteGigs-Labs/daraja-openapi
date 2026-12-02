@@ -29,5 +29,16 @@ jobs:
       - run: npm install -g npm@11
       - run: npm ci
       - run: npm run lint:spec && npm run typecheck && npm run build && npm test
-      - run: npm publish -w packages/mock --access public --provenance
-      - run: npm publish -w packages/typescript --access public --provenance
+      - name: Publish whatever isn't on npm yet
+        # A version published by hand (the very first release must be) is skipped,
+        # so re-running a tag never fails on "version already exists".
+        run: |
+          for workspace in packages/mock packages/typescript; do
+            name=$(node -p "require('./$workspace/package.json').name")
+            version=$(node -p "require('./$workspace/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm; skipping"
+            else
+              npm publish -w "$workspace" --access public --provenance
+            fi
+          done
