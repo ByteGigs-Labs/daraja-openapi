@@ -173,3 +173,36 @@ jobs:
         run: |
           curl -fsS "$MOCK_URL/__mock/health"
           curl -fsS -u mock-consumer-key:mock-consumer-secret "$MOCK_URL/oauth/v1/generate?grant_type=client_credentials" | grep -q access_token
+
+  marketplace-action:
+    # The Marketplace action, exactly as users get it: their repo, the npm package.
+    name: Marketplace action works
+    runs-on: ubuntu-latest
+    needs: spec-and-sdk
+    steps:
+      - id: daraja
+        uses: ByteGigs-Labs/daraja-mock-action@92b5d163c6adf174ee664941dc97767fdf8b514b # main
+        with:
+          callback-delay-ms: "200"
+      - name: A paid STK Push, start to finish
+        env:
+          MOCK_URL: ${{ steps.daraja.outputs.url }}
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -u mock-consumer-key:mock-consumer-secret \
+            "$MOCK_URL/oauth/v1/generate?grant_type=client_credentials" | jq -r .access_token)
+          ts=$(TZ=Africa/Nairobi date +%Y%m%d%H%M%S)
+          password=$(printf '%s' "174379bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919$ts" | base64 -w0)
+          push=$(curl -fsS -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+            "$MOCK_URL/mpesa/stkpush/v1/processrequest" -d "{
+              \"BusinessShortCode\": \"174379\", \"Password\": \"$password\", \"Timestamp\": \"$ts\",
+              \"TransactionType\": \"CustomerPayBillOnline\", \"Amount\": 1, \"PartyA\": \"254708374149\",
+              \"PartyB\": \"174379\", \"PhoneNumber\": \"254708374149\",
+              \"CallBackURL\": \"http://127.0.0.1:9/cb\", \"AccountReference\": \"CI\", \"TransactionDesc\": \"CI\"}")
+          echo "$push" | jq -e '.ResponseCode == "0"'
+          checkout=$(echo "$push" | jq -r .CheckoutRequestID)
+          sleep 1
+          curl -fsS -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+            "$MOCK_URL/mpesa/stkpushquery/v1/query" -d "{
+              \"BusinessShortCode\": \"174379\", \"Password\": \"$password\", \"Timestamp\": \"$ts\",
+              \"CheckoutRequestID\": \"$checkout\"}" | jq -e '.ResultCode == "0"'
