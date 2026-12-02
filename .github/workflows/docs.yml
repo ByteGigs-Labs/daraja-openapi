@@ -3,7 +3,7 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: ["spec/**", "docs/**", "scripts/build-docs.mjs", ".github/workflows/docs.yml"]
+    paths: ["spec/**", "docs/**", "packages/*/README.md", "scripts/build-docs.mjs", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
