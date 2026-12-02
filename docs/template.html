@@ -102,8 +102,8 @@
 <header class="top wrap">
   <a class="brand" href="./">daraja<span>-openapi</span></a>
   <nav class="top" aria-label="Main">
-    <a href="api/">API reference</a>
-    <a class="optional" href="daraja.openapi.yaml">Spec</a>
+    <a href="guide/introduction/">Docs</a>
+    <a class="optional" href="reference/stk-push/">API reference</a>
     <a href="https://github.com/ByteGigs-Labs/daraja-openapi">GitHub</a>
   </nav>
 </header>
@@ -120,7 +120,7 @@
       </ul>
       <div class="actions">
         <a class="button primary" href="#start">Make your first STK Push</a>
-        <a class="button plain" href="api/">Read the API reference</a>
+        <a class="button plain" href="guide/quick-start/">Read the quick start</a>
       </div>
     </div>
 
@@ -170,7 +170,7 @@
         <h2 class="section" id="mock">Test without the sandbox</h2>
         <p class="intro">The sandbox is slow, rate-limited and down at awkward times. The mock answers like Daraja, sends real callbacks, and lets you pick the outcome with the phone number.</p>
         <ol class="steps">
-          <li>Start the mock: it listens on port 4010.</li>
+          <li>Start the mock: it listens on port 4010. <a href="guide/testing/">All the options</a>.</li>
           <li>Point any of the clients at <code>http://127.0.0.1:4010</code>.</li>
           <li>Use a test number below to get the result you want to handle.</li>
         </ol>
@@ -204,11 +204,11 @@
         <table>
           <thead><tr><th scope="col">Language</th><th scope="col">Package</th><th scope="col">Good for</th></tr></thead>
           <tbody>
-            <tr><td>TypeScript</td><td><code>@bytegigs/daraja</code></td><td>Node, Next.js, serverless</td></tr>
-            <tr><td>Python</td><td><code>bytegigs-daraja</code></td><td>Django, Flask, FastAPI (sync and async)</td></tr>
-            <tr><td>PHP</td><td><code>bytegigs/daraja</code></td><td>Laravel, WordPress, shared hosting; no dependencies</td></tr>
-            <tr><td>Kotlin</td><td><code>com.bytegigs:daraja</code></td><td>Ktor, Spring; server-side only</td></tr>
-            <tr><td>Swift</td><td><code>Daraja</code> (SwiftPM)</td><td>Vapor, Hummingbird</td></tr>
+            <tr><td><a href="sdks/typescript/">TypeScript</a></td><td><code>@bytegigs/daraja</code></td><td>Node, Next.js, serverless</td></tr>
+            <tr><td><a href="sdks/python/">Python</a></td><td><code>bytegigs-daraja</code></td><td>Django, Flask, FastAPI (sync and async)</td></tr>
+            <tr><td><a href="sdks/php/">PHP</a></td><td><code>bytegigs/daraja</code></td><td>Laravel, WordPress, shared hosting; no dependencies</td></tr>
+            <tr><td><a href="sdks/kotlin/">Kotlin</a></td><td><code>com.bytegigs:daraja</code></td><td>Ktor, Spring; server-side only</td></tr>
+            <tr><td><a href="sdks/swift/">Swift</a></td><td><code>Daraja</code> (SwiftPM)</td><td>Vapor, Hummingbird</td></tr>
           </tbody>
         </table>
       </div>
