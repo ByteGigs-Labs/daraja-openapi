@@ -151,7 +151,7 @@ Then point the client at it with `baseUrl: "http://127.0.0.1:4010"`. The mock ac
 
 ```yaml
 - id: daraja
-  uses: ByteGigs-Labs/daraja-openapi/actions/daraja-mock@v0.1.0
+  uses: ByteGigs-Labs/daraja-openapi/actions/daraja-mock@v0.2.0
 - run: npm test
   env:
     DARAJA_BASE_URL: ${{ steps.daraja.outputs.url }}

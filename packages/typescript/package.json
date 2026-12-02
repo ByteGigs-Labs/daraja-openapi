@@ -1,16 +1,41 @@
 {
   "name": "@bytegigs/daraja",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed Daraja (M-PESA) client for Node.js, generated from a sandbox-verified OpenAPI spec.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist", "NOTICE"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
   "sideEffects": false,
-  "engines": { "node": ">=20" },
-  "scripts": { "build": "tsc -p ." },
-  "keywords": ["mpesa", "daraja", "safaricom", "stk-push", "lipa-na-mpesa", "kenya", "payments", "openapi"],
-  "repository": { "type": "git", "url": "git+https://github.com/ByteGigs-Labs/daraja-openapi.git", "directory": "packages/typescript" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "keywords": [
+    "mpesa",
+    "daraja",
+    "safaricom",
+    "stk-push",
+    "lipa-na-mpesa",
+    "kenya",
+    "payments",
+    "openapi"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ByteGigs-Labs/daraja-openapi.git",
+    "directory": "packages/typescript"
+  }
 }
