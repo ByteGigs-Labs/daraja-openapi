@@ -8,7 +8,7 @@ branding:
 inputs:
   source:
     description: npm package (or local path) of the mock to run.
-    default: "@bytegigs/daraja-mock@0.1.0"
+    default: "@bytegigs/daraja-mock@0.2.0"
   port:
     description: Port to listen on.
     default: "4010"
