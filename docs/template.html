@@ -175,6 +175,10 @@
           <li>Use a test number below to get the result you want to handle.</li>
         </ol>
         <div class="terminal"><pre><code>npx @bytegigs/daraja-mock --port 4010</code></pre></div>
+        <p class="intro" style="margin-top:20px">In GitHub Actions, add <a href="https://github.com/marketplace/actions/daraja-mock-server">Daraja Mock Server</a> from the Marketplace:</p>
+        <div class="terminal"><pre><code>- id: daraja
+  uses: ByteGigs-Labs/daraja-mock-action@v1
+# then use ${{ steps.daraja.outputs.url }} as your Daraja base URL</code></pre></div>
       </div>
       <div class="table-scroll">
         <table>
