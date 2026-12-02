@@ -181,7 +181,7 @@ jobs:
     needs: spec-and-sdk
     steps:
       - id: daraja
-        uses: ByteGigs-Labs/daraja-mock-action@92b5d163c6adf174ee664941dc97767fdf8b514b # main
+        uses: ByteGigs-Labs/daraja-mock-action@92b5d163c6adf174ee664941dc97767fdf8b514b # v1.0.0
         with:
           callback-delay-ms: "200"
       - name: A paid STK Push, start to finish

@@ -147,11 +147,11 @@ npx @bytegigs/daraja-mock --port 4010
 
 Then point the client at it with `baseUrl: "http://127.0.0.1:4010"`. The mock accepts `mock-consumer-key` / `mock-consumer-secret` and Daraja's public sandbox passkey.
 
-**In GitHub Actions:**
+**In GitHub Actions**, with [Daraja Mock Server](https://github.com/marketplace/actions/daraja-mock-server) from the Marketplace:
 
 ```yaml
 - id: daraja
-  uses: ByteGigs-Labs/daraja-openapi/actions/daraja-mock@v0.2.0
+  uses: ByteGigs-Labs/daraja-mock-action@v1
 - run: npm test
   env:
     DARAJA_BASE_URL: ${{ steps.daraja.outputs.url }}
