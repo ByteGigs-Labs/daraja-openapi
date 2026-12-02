@@ -9,11 +9,97 @@
     menu?.setAttribute("aria-expanded", String(open));
   };
   menu?.addEventListener("click", () => setOpen(!document.body.classList.contains("nav-open")));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("nav-open")) {
+      setOpen(false);
+      menu?.focus();
+    }
+  });
   document.querySelector(".content")?.addEventListener("click", () => setOpen(false));
 
+  const html = document.documentElement;
+  const store = {
+    get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
+    set: (key, value) => { try { localStorage.setItem(key, value); } catch {} },
+  };
+
+  // Dark mode. The saved choice was applied in <head>; this keeps the buttons in step.
+  const themeButtons = [...document.querySelectorAll(".theme-toggle")];
+  const syncTheme = () => {
+    const next = html.dataset.theme === "dark" ? "light" : "dark";
+    for (const b of themeButtons) {
+      b.setAttribute("aria-label", `Switch to ${next} mode`);
+      b.title = `Switch to ${next} mode`;
+    }
+  };
+  for (const b of themeButtons) {
+    b.addEventListener("click", () => {
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+      store.set("daraja.theme", html.dataset.theme);
+      syncTheme();
+    });
+  }
+  syncTheme();
+
+  // Hide and show the sidebar on wide screens.
+  const showButton = document.querySelector(".show-sidebar");
+  const setHidden = (hidden) => {
+    if (hidden) html.dataset.sidebar = "hidden";
+    else delete html.dataset.sidebar;
+    store.set("daraja.sidebar", hidden ? "hidden" : "shown");
+    (hidden ? showButton : document.querySelector(".hide-sidebar"))?.focus();
+  };
+  document.querySelector(".hide-sidebar")?.addEventListener("click", () => setHidden(true));
+  showButton?.addEventListener("click", () => setHidden(false));
+
+  // Stacked or two-column reference pages.
+  const layoutButtons = [...document.querySelectorAll(".layout-toggle [data-layout]")];
+  const syncLayout = () => layoutButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.layout === html.dataset.layout)));
+  for (const b of layoutButtons) {
+    b.addEventListener("click", () => {
+      html.dataset.layout = b.dataset.layout;
+      store.set("daraja.layout", b.dataset.layout);
+      syncLayout();
+    });
+  }
+  syncLayout();
+
+  // Folding sections: remember what the reader opened or shut.
+  const folds = [...document.querySelectorAll(".side-nav details[data-key]")];
+  let saved = {};
+  try { saved = JSON.parse(store.get("daraja.nav") || "{}") || {}; } catch {}
+  for (const d of folds) {
+    const holdsCurrent = !!d.querySelector('[aria-current="page"]');
+    if (!holdsCurrent && Object.prototype.hasOwnProperty.call(saved, d.dataset.key)) d.open = saved[d.dataset.key] === true;
+    d.addEventListener("toggle", () => {
+      saved[d.dataset.key] = d.open;
+      store.set("daraja.nav", JSON.stringify(saved));
+      syncExpand();
+    });
+  }
+  const expand = document.querySelector(".expand-all");
+  const syncExpand = () => {
+    if (!expand) return;
+    const all = folds.every((d) => d.open);
+    expand.querySelector("span").textContent = all ? "Collapse all" : "Expand all";
+  };
+  expand?.addEventListener("click", () => {
+    const open = !folds.every((d) => d.open);
+    for (const d of folds) {
+      // Never fold away the page you are on.
+      d.open = open || !!d.querySelector('[aria-current="page"]');
+    }
+  });
+  syncExpand();
+
   // Keep the current page visible in a long sidebar.
-  sidebar?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "center" });
+  // Scroll only the sidebar's own list, never the page.
+  const nav = sidebar?.querySelector(".side-nav");
+  const current = nav?.querySelector('[aria-current="page"]');
+  if (nav && current) {
+    const offset = current.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    nav.scrollTop += offset - nav.clientHeight / 3;
+  }
 
   // Language tabs: one choice applies to every tab set, and is remembered.
   const sets = [...document.querySelectorAll(".tabset")];
@@ -42,9 +128,8 @@
       });
     });
   }
-  let saved = null;
-  try { saved = localStorage.getItem("daraja.docs.lang"); } catch {}
-  if (saved) choose(saved);
+  const savedLang = store.get("daraja.docs.lang");
+  if (savedLang) choose(savedLang);
 
   // Highlight the section being read in "On this page".
   const links = [...document.querySelectorAll(".toc a")];

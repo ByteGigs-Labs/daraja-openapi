@@ -57,6 +57,11 @@ function renderMarkdown(source) {
       code({ text, lang }) {
         return `<pre class="code"><code class="language-${escape(lang || "text")}">${highlight(text, lang || "plaintext")}</code></pre>\n`;
       },
+      // Raw HTML in Markdown is shown as text: content can't add scripts or
+      // markup to the site. Only the build's own tab-set markers pass.
+      html({ text }) {
+        return /^\s*<!--tabset:\d+-->\s*$/.test(text) ? text : escape(text);
+      },
       table(token) {
         const head = token.header.map((cell) => `<th scope="col">${this.parser.parseInline(cell.tokens)}</th>`).join("");
         const body = token.rows
@@ -69,6 +74,7 @@ function renderMarkdown(source) {
 
   // ":::tabs / @tab Name / ``` ... ``` / :::" becomes a keyboard-accessible tab set.
   let group = 0;
+  const rendered = [];
   const withTabs = source.replace(/^:::tabs\n([\s\S]*?)^:::\s*$/gm, (_, inner) => {
     group += 1;
     const tabs = inner.split(/^@tab /m).filter((part) => part.trim());
@@ -84,10 +90,13 @@ function renderMarkdown(source) {
         return `<div role="tabpanel" id="p${group}-${i}" aria-labelledby="t${group}-${i}" tabindex="0"${i === 0 ? "" : " hidden"}>${marked.parse(body)}</div>`;
       })
       .join("");
-    return `<div class="tabset"><div role="tablist" aria-label="Language">${buttons}</div>${panels}</div>\n`;
+    // Rendered tab sets wait outside the Markdown pass, so a blank line in a
+    // sample can't end the HTML block and turn the rest into paragraphs.
+    rendered.push(`<div class="tabset"><div role="tablist" aria-label="Language">${buttons}</div>${panels}</div>`);
+    return `\n<!--tabset:${rendered.length - 1}-->\n`;
   });
 
-  const html = marked.parse(withTabs);
+  const html = marked.parse(withTabs).replace(/<!--tabset:(\d+)-->/g, (_, i) => rendered[Number(i)]);
   const title = (source.match(/^# (.+)$/m) ?? [])[1] ?? "";
   return { html, toc, title };
 }
@@ -203,11 +212,19 @@ const LANGS = ["TypeScript", "Python", "PHP", "Kotlin", "Swift"];
 
 function operationPage(method, path, op) {
   const toc = [];
-  const section = (id, title) => {
-    toc.push({ depth: 2, id, text: title });
-    return `<h2 id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${escape(title)}</h2>`;
+  const heading = (level, id, title) => {
+    toc.push({ depth: level, id, text: title });
+    return `<h${level} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${escape(title)}</h${level}>`;
   };
+  // A section is a heading, then the explanation beside its examples. In the
+  // two-column layout the examples sit on the right; stacked, they follow.
+  const row = (headingHtml, text, code = []) =>
+    `<section class="op-row">${headingHtml}<div class="op-grid"><div class="op-text">${text.join("\n")}</div>${
+      code.length ? `<div class="op-code">${code.join("\n")}</div>` : ""
+    }</div></section>`;
+  const label = (text) => `<p class="code-label">${escape(text)}</p>`;
   const parts = [];
+
   const verified = op["x-daraja-verified"];
   parts.push(
     `<div class="endpoint"><span class="method">${method.toUpperCase()}</span><code>${escape(path)}</code></div>`,
@@ -215,60 +232,58 @@ function operationPage(method, path, op) {
   );
   if (op.description) parts.push(new Marked().parse(op.description));
 
-  parts.push(section("in-the-sdks", "In the SDKs"));
   const methods = METHODS[op.operationId] ?? [];
   parts.push(
-    `<div class="table-scroll"><table><thead><tr><th scope="col">SDK</th><th scope="col">Method</th></tr></thead><tbody>${LANGS.map(
-      (lang, i) =>
-        `<tr><td><a href="../../sdks/${lang.toLowerCase()}/">${lang}</a></td><td>${methods[i] ? `<code>${escape(methods[i])}</code>` : `Through the generated client: <code>daraja.raw.${escape(op.operationId)}()</code>`}</td></tr>`,
-    ).join("")}</tbody></table></div>`,
+    row(heading(2, "in-the-sdks", "In the SDKs"), [
+      `<div class="table-scroll"><table><thead><tr><th scope="col">SDK</th><th scope="col">Method</th></tr></thead><tbody>${LANGS.map(
+        (lang, i) =>
+          `<tr><td><a href="../../sdks/${lang.toLowerCase()}/">${lang}</a></td><td>${methods[i] ? `<code>${escape(methods[i])}</code>` : `Through the generated client: <code>daraja.raw.${escape(op.operationId)}()</code>`}</td></tr>`,
+      ).join("")}</tbody></table></div>`,
+    ]),
   );
 
   // Request
-  parts.push(section("request", "Request"));
-  parts.push(
-    `<div class="table-scroll"><table><thead><tr><th scope="col">Environment</th><th scope="col">URL</th></tr></thead><tbody>${spec.servers
-      .map((s) => `<tr><td>${escape(s.description ?? "")}</td><td><code>${escape(s.url + path)}</code></td></tr>`)
-      .join("")}</tbody></table></div>`,
-  );
+  const servers = `<div class="table-scroll"><table><thead><tr><th scope="col">Environment</th><th scope="col">URL</th></tr></thead><tbody>${spec.servers
+    .map((s) => `<tr><td>${escape(s.description ?? "")}</td><td><code>${escape(s.url + path)}</code></td></tr>`)
+    .join("")}</tbody></table></div>`;
   if (op.operationId === "generateAccessToken") {
     parts.push(
-      `<p>Authenticate with HTTP Basic: your consumer key and secret. The query string must be <code>grant_type=client_credentials</code>.</p>`,
-      bash(`curl -u "$DARAJA_CONSUMER_KEY:$DARAJA_CONSUMER_SECRET" \\\n  "https://sandbox.safaricom.co.ke${path}?grant_type=client_credentials"`),
+      row(
+        heading(2, "request", "Request"),
+        [servers, `<p>Authenticate with HTTP Basic: your consumer key and secret. The query string must be <code>grant_type=client_credentials</code>.</p>`],
+        [label("Example"), bash(`curl -u "$DARAJA_CONSUMER_KEY:$DARAJA_CONSUMER_SECRET" \\\n  "https://sandbox.safaricom.co.ke${path}?grant_type=client_credentials"`)],
+      ),
     );
   } else {
-    parts.push(`<p>Send the access token as <code>Authorization: Bearer &lt;token&gt;</code>, and the body as JSON.</p>`);
     const body = op.requestBody?.content?.["application/json"];
-    if (body) {
-      parts.push(fieldTable(body.schema));
-      if (body.example) {
-        parts.push(`<h3 id="example-request">Example</h3>`);
-        toc.push({ depth: 3, id: "example-request", text: "Example" });
-        parts.push(
-          bash(
-            `curl -X POST "https://sandbox.safaricom.co.ke${path}" \\\n  -H "Authorization: Bearer $TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(body.example, null, 2).replace(/'/g, "'\\''")}'`,
-          ),
-        );
-      }
+    const code = [];
+    if (body?.example) {
+      code.push(
+        label("Example request"),
+        bash(
+          `curl -X POST "https://sandbox.safaricom.co.ke${path}" \\\n  -H "Authorization: Bearer $TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(body.example, null, 2).replace(/'/g, "'\\''")}'`,
+        ),
+      );
     }
+    parts.push(
+      row(
+        heading(2, "request", "Request"),
+        [servers, `<p>Send the access token as <code>Authorization: Bearer &lt;token&gt;</code>, and the body as JSON.</p>`, body ? fieldTable(body.schema) : ""],
+        code,
+      ),
+    );
   }
 
   // Response
-  parts.push(section("response", "Response"));
   const ok = deref(op.responses["200"]);
   const okBody = ok.content?.["application/json"];
-  if (ok.description) parts.push(new Marked().parse(ok.description));
-  if (okBody?.schema) parts.push(fieldTable(okBody.schema));
-  if (okBody?.example) {
-    parts.push(`<h3 id="example-response">Example</h3>`);
-    toc.push({ depth: 3, id: "example-response", text: "Example" });
-    parts.push(json(okBody.example));
-  }
+  const text = [];
+  if (ok.description) text.push(new Marked().parse(ok.description));
+  if (okBody?.schema) text.push(fieldTable(okBody.schema));
   const errors = Object.entries(op.responses).filter(([code]) => code !== "200");
   if (errors.length) {
-    parts.push(`<h3 id="errors">Errors</h3>`);
-    toc.push({ depth: 3, id: "errors", text: "Errors" });
-    parts.push(
+    text.push(
+      heading(3, "errors", "Errors"),
       `<div class="table-scroll"><table><thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody>${errors
         .map(([code, response]) => {
           const r = deref(response);
@@ -279,33 +294,37 @@ function operationPage(method, path, op) {
       `<p>See <a href="../../guide/errors/">errors and rate limits</a> for what to do with each.</p>`,
     );
   }
+  parts.push(row(heading(2, "response", "Response"), text, okBody?.example ? [label("Example response"), json(okBody.example)] : []));
 
   // Callbacks
   const callbacks = Object.entries(op.callbacks ?? {});
   if (callbacks.length) {
-    parts.push(section("callbacks", callbacks.length > 1 ? "Callbacks" : "Callback"));
-    parts.push(`<p>Daraja calls these on your server. They are not signed: confirm with Daraja before you act on one. See <a href="../../guide/callbacks/">handling callbacks</a>.</p>`);
+    parts.push(
+      row(heading(2, "callbacks", callbacks.length > 1 ? "Callbacks" : "Callback"), [
+        `<p>Daraja calls these on your server. They are not signed: confirm with Daraja before you act on one. See <a href="../../guide/callbacks/">handling callbacks</a>.</p>`,
+      ]),
+    );
     for (const [name, raw] of callbacks) {
       const callback = deref(raw);
       for (const [expression, item] of Object.entries(callback)) {
         const post = item.post ?? {};
         const id = `callback-${slugify(name)}`;
-        toc.push({ depth: 3, id, text: post.summary ?? name });
-        parts.push(`<h3 id="${id}">${escape(post.summary ?? name)}</h3>`);
-        parts.push(`<p class="sent-to">Sent to <code>${escape(expression.replace(/^\{\$request\.body#\//, "").replace(/\}$/, ""))}</code> from your request.</p>`);
-        if (post.description) parts.push(new Marked().parse(post.description));
+        const cbText = [`<p class="sent-to">Sent to <code>${escape(expression.replace(/^\{\$request\.body#\//, "").replace(/\}$/, ""))}</code> from your request.</p>`];
+        if (post.description) cbText.push(new Marked().parse(post.description));
         const content = post.requestBody?.content?.["application/json"];
-        if (content?.schema) parts.push(fieldTable(content.schema));
-        if (content?.example) parts.push(json(content.example));
+        if (content?.schema) cbText.push(fieldTable(content.schema));
+        const cbCode = [];
+        if (content?.example) cbCode.push(label("Example body"), json(content.example));
         const reply = post.responses?.["200"]?.content?.["application/json"];
         if (reply?.schema) {
-          parts.push(`<p>Your answer:</p>`, fieldTable(reply.schema));
-          if (reply.example) parts.push(json(reply.example));
+          cbText.push(`<p>Your answer:</p>`, fieldTable(reply.schema));
+          if (reply.example) cbCode.push(label("Example answer"), json(reply.example));
         }
+        parts.push(row(heading(3, id, post.summary ?? name), cbText, cbCode));
       }
     }
   }
-  return { html: parts.join("\n"), toc, title: op.summary };
+  return { html: parts.join("\n"), toc, title: op.summary, reference: true };
 }
 
 // --- the pages, in reading order ---------------------------------------------------
@@ -387,19 +406,32 @@ const rel = (from, to) => {
   return (r === "" ? "." : r) + "/";
 };
 
+const icon = {
+  chevron: '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  moon: '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-moon" d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><g class="i-sun" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M4.7 15.3L6 14M14 6l1.3-1.3"/></g></svg>',
+  sidebar: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.5"/><path d="M14 8l-2 2 2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  stacked: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="5.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="11" width="14" height="5.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  split: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.5" width="6.5" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10.75" y="3.5" width="6.5" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  expand: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4-4 4 4M6 12l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
+/** Sections and API groups fold open and shut; the one holding this page starts open. */
 function sidebar(current) {
   const link = (page) =>
     `<li><a href="${rel(current.path, page.path)}"${page === current ? ' aria-current="page"' : ""}>${escape(page.title)}</a></li>`;
   return NAV.map((section) => {
     const groups = section.groups ?? [{ title: null, pages: section.pages }];
+    const holds = groups.some((g) => g.pages.includes(current));
     const inner = groups
-      .map((g) =>
-        g.title
-          ? `<li class="group"><span>${escape(g.title)}</span><ul>${g.pages.map(link).join("")}</ul></li>`
-          : g.pages.map(link).join(""),
-      )
+      .map((g) => {
+        if (!g.title) return g.pages.map(link).join("");
+        const open = g.pages.includes(current);
+        return `<li><details class="nav-group" data-key="${escape(slugify(section.title + "-" + g.title))}"${open ? " open" : ""}><summary>${icon.chevron}<span>${escape(g.title)}</span></summary><ul>${g.pages.map(link).join("")}</ul></details></li>`;
+      })
       .join("");
-    return `<div class="nav-section"><p class="nav-title">${escape(section.title)}</p><ul>${inner}</ul></div>`;
+    // Guides start open; the long API reference starts shut unless you are in it.
+    const open = holds || section.title !== "API reference";
+    return `<details class="nav-section" data-key="${escape(slugify(section.title))}"${open ? " open" : ""}><summary>${icon.chevron}<span>${escape(section.title)}</span></summary><ul>${inner}</ul></details>`;
   }).join("");
 }
 
@@ -421,6 +453,8 @@ function layout(page, index) {
     : page.path.startsWith("sdks/") && page.path !== "sdks/typescript/"
       ? `${REPO}/blob/main/packages/${page.path.split("/")[1]}/README.md`
       : `${REPO}/blob/main/docs/content/${page.path === "sdks/typescript/" ? "sdk-typescript" : page.path.split("/")[1]}.md`;
+  const themeButton = (cls) =>
+    `<button class="tool theme-toggle ${cls}" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">${icon.moon}</button>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -428,41 +462,71 @@ function layout(page, index) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(page.title)} · daraja-openapi</title>
 <meta name="description" content="${escape(page.title)}: daraja-openapi documentation for Safaricom's Daraja (M-PESA) API.">
+<script>
+  // Applied before paint so a saved theme or layout never flashes.
+  (function (d) {
+    try {
+      var s = localStorage;
+      var t = s.getItem("daraja.theme");
+      d.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      d.dataset.layout = s.getItem("daraja.layout") || "split";
+      if (s.getItem("daraja.sidebar") === "hidden") d.dataset.sidebar = "hidden";
+    } catch (e) {}
+  })(document.documentElement);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${root}assets/docs.css">
 </head>
-<body data-root="${root}">
+<body data-root="${root}"${page.reference ? ' class="is-reference"' : ""}>
 <a class="skip" href="#content">Skip to content</a>
-<header class="topbar">
+<header class="mobile-bar">
   <button class="menu" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
   <a class="brand" href="${root}">daraja<span>-openapi</span></a>
-  <nav class="top-links" aria-label="Site">
-    <a href="${root}guide/quick-start/">Quick start</a>
-    <a href="${root}reference/stk-push/">API reference</a>
-    <a href="${REPO}">GitHub</a>
-  </nav>
+  ${themeButton("")}
 </header>
 <div class="shell">
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Documentation">
+    <div class="side-head">
+      <a class="brand" href="${root}">daraja<span>-openapi</span></a>
+      <span class="version">v${escape(spec.info.version)}</span>
+    </div>
     <div class="search">
       <label class="sr-only" for="search">Search the docs</label>
-      <input id="search" type="search" placeholder="Search" autocomplete="off" aria-controls="search-results">
+      <input id="search" type="search" placeholder="Search  /" autocomplete="off" aria-controls="search-results">
       <ul id="search-results" class="search-results" hidden></ul>
     </div>
-    <nav aria-label="Documentation">${sidebar(page)}</nav>
+    <div class="nav-tools">
+      <button class="expand-all" type="button">${icon.expand}<span>Expand all</span></button>
+    </div>
+    <nav class="side-nav">${sidebar(page)}</nav>
+    <div class="side-foot">
+      <a href="${REPO}">GitHub</a>
+      <div class="tools" role="group" aria-label="View">
+        ${themeButton("")}
+        <button class="tool hide-sidebar" type="button" aria-label="Hide sidebar" title="Hide sidebar">${icon.sidebar}</button>
+        <span class="layout-toggle" role="group" aria-label="Layout">
+          <button class="tool" type="button" data-layout="stacked" aria-pressed="false" aria-label="Stacked layout" title="Stacked: examples below the text">${icon.stacked}</button>
+          <button class="tool" type="button" data-layout="split" aria-pressed="false" aria-label="Two-column layout" title="Two columns: examples beside the text">${icon.split}</button>
+        </span>
+      </div>
+    </div>
   </aside>
+  <button class="tool show-sidebar" type="button" aria-label="Show sidebar" title="Show sidebar" aria-controls="sidebar">${icon.sidebar}</button>
   <main id="content" class="content">
-    <p class="crumbs">${crumbs}</p>
+    <div class="page-head">
+      <p class="crumbs">${crumbs}</p>
+      <nav class="page-links" aria-label="Site"><a href="${root}guide/quick-start/">Quick start</a><a href="${root}reference/stk-push/">API reference</a></nav>
+    </div>
     <h1>${escape(page.title)}</h1>
     ${page.html}
     ${pager}
     <p class="edit"><a href="${source}">View the source of this page</a></p>
+    <footer class="footer"><p>Built by ByteGigs Labs. Apache 2.0. M-PESA, Daraja and Safaricom are trademarks of Safaricom PLC; this project is independent and not endorsed by Safaricom.</p></footer>
   </main>
   ${toc}
 </div>
-<footer class="footer"><p>Built by ByteGigs Labs. Apache 2.0. M-PESA, Daraja and Safaricom are trademarks of Safaricom PLC; this project is independent and not endorsed by Safaricom.</p></footer>
 <script src="${root}assets/docs.js" defer></script>
 </body>
 </html>
