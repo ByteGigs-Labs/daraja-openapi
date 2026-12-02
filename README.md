@@ -194,4 +194,4 @@ Keep consumer secrets and passkeys in environment variables or a secret manager,
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE): the licence covers the code and
-spec, not the ByteGigs or Lango names. Releases before December 2026 were MIT.
+spec.
