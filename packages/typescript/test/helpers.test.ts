@@ -73,12 +73,12 @@ describe("parseStkCallback", () => {
     expect(result.meaning).toBe("The customer cancelled the payment");
   });
 
-  it("rejects bodies that aren't callbacks", () => {
-    expect(() => parseStkCallback({})).toThrow(DarajaValidationError);
-    expect(() => parseStkCallback(null)).toThrow(DarajaValidationError);
-    expect(() => parseStkCallback({ Body: { stkCallback: { ResultCode: "x", CheckoutRequestID: "a" } } })).toThrow(
-      DarajaValidationError,
-    );
+  it("returns null for bodies that aren't STK Push results, without throwing", () => {
+    expect(parseStkCallback({})).toBeNull();
+    expect(parseStkCallback(null)).toBeNull();
+    expect(parseStkCallback("not json")).toBeNull();
+    expect(parseStkCallback({ Body: { stkCallback: { ResultCode: 0 } } })).toBeNull();
+    expect(parseStkCallback({ Body: { stkCallback: { ResultCode: "x", CheckoutRequestID: "a" } } })).toBeNull();
   });
 
   it("never reports money on a failed result, even if metadata is present", () => {

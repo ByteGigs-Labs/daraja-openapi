@@ -61,11 +61,18 @@ Daraja POSTs the result to your `callbackUrl`. **These callbacks are not signed*
 import { parseStkCallback } from "@bytegigs/daraja";
 
 app.post("/mpesa/callback", async (req, res) => {
-  res.sendStatus(200); // answer Daraja quickly
+  res.sendStatus(200); // answer Daraja first
   const result = parseStkCallback(req.body);
+  if (!result) return; // not an STK Push result: ignore it
   // result.paid, result.amount, result.receipt, result.meaning ("The customer cancelled the payment")
-  const confirmed = await daraja.stkQuery({ checkoutRequestId: result.checkoutRequestId });
-  if (confirmed.state === "paid") await markOrderPaid(result.checkoutRequestId, result.receipt);
+  try {
+    const confirmed = await daraja.stkQuery({ checkoutRequestId: result.checkoutRequestId });
+    if (confirmed.state === "paid") await markOrderPaid(result.checkoutRequestId, result.receipt);
+  } catch (error) {
+    // A 429 or "still processing": leave the order open and check again later.
+    // The response is already sent, so nothing may escape here: in Node it would crash the process.
+    console.warn("payment not confirmed yet:", error.message);
+  }
 });
 ```
 
