@@ -41,6 +41,13 @@ jobs:
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already on npm; skipping"
             else
+              # npm "auto-corrects" a bad package.json by dropping fields (it once dropped
+              # the mock's CLI). Refuse to publish anything it would change.
+              if npm publish -w "$workspace" --access public --dry-run 2>&1 | grep -q "auto-corrected"; then
+                npm publish -w "$workspace" --access public --dry-run 2>&1 | grep -A5 "auto-corrected"
+                echo "::error::$name: fix package.json (npm pkg fix) before publishing"
+                exit 1
+              fi
               npm publish -w "$workspace" --access public --provenance
             fi
           done
