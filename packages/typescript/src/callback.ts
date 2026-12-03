@@ -1,5 +1,4 @@
 import type { components } from "./generated/schema.js";
-import { DarajaValidationError } from "./errors.js";
 import { parseDarajaTimestamp } from "./helpers.js";
 import { describeStkResult } from "./results.js";
 
@@ -23,20 +22,19 @@ export interface StkResult {
 /**
  * Turns the callback Daraja POSTs to your CallBackURL into a flat, typed result.
  *
+ * Returns `null` for a body that isn't an STK Push result, like the other parsers
+ * and the other SDKs, so a stray POST to your callback URL can't throw.
+ *
  * Daraja callbacks are not signed: treat this as a notification, and confirm
  * with `stkQuery` (or a verifying gateway) before you deliver goods.
  */
-export function parseStkCallback(body: unknown): StkResult {
+export function parseStkCallback(body: unknown): StkResult | null {
   const callback = (body as RawStkCallback | null)?.Body?.stkCallback;
-  if (!callback || typeof callback !== "object") {
-    throw new DarajaValidationError("body", "is not an STK Push callback (missing Body.stkCallback)");
-  }
+  if (!callback || typeof callback !== "object") return null;
   const { MerchantRequestID, CheckoutRequestID, ResultCode, ResultDesc } = callback;
-  if (typeof CheckoutRequestID !== "string" || !CheckoutRequestID) {
-    throw new DarajaValidationError("CheckoutRequestID", "is missing");
-  }
+  if (typeof CheckoutRequestID !== "string" || !CheckoutRequestID) return null;
   const code = Number(ResultCode);
-  if (!Number.isInteger(code)) throw new DarajaValidationError("ResultCode", "is not a number");
+  if (!Number.isInteger(code)) return null;
 
   const items = new Map<string, string | number | undefined>();
   for (const item of callback.CallbackMetadata?.Item ?? []) {

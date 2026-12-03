@@ -1,6 +1,6 @@
 {
   "name": "@bytegigs/daraja-mock",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local Daraja (M-PESA) API mock that sends STK Push callbacks, with test phone numbers for every outcome.",
   "license": "Apache-2.0",
   "type": "module",
