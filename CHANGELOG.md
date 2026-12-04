@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.3.1 (Python SDK)
+## 0.3.1 (all SDKs and the mock)
+
+- **Fixed, all five SDKs:** STK Push Query answering `ResultCode` 4999 ("The transaction is still under processing") is now `pending`, not `failed`. Kibanda's sandbox smoke test on 4 December 2026 got 4999 for a payment that then succeeded, so `stkQuery` and `waitForStkResult` would have reported a paid customer as failed.
+- **Added, mock:** test number `254700000006`: paid, but STK Push Query answers 4999 until then, as the sandbox can.
+- **Spec:** the STK Push Query description documents 4999.
+
+### Python SDK
 
 - **Security:** the optional `credential` extra now needs `cryptography>=50`. Earlier releases from 42 up are affected by CVE-2024-12797 (bundled OpenSSL) and by CVE-2026-69249 and CVE-2026-69247. The SDK only loads Safaricom's bundled certificate and encrypts with RSA, so none of these is reachable through it, but an install should not pull a vulnerable `cryptography` in. Python moves from 0.2.0 to 0.3.1 so its version matches the release tag.
 

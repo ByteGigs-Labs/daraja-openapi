@@ -30,6 +30,18 @@ struct MockTests {
         await #expect(throws: DarajaError.self) { try await wrong.accessToken() }
     }
 
+    @Test func resultCode4999IsStillProcessing() async throws {
+        let push = try await daraja.stkPush(
+            amount: 10, phone: "254700000006", callbackURL: "http://127.0.0.1:9/cb",
+            accountReference: "INV-6", description: "Processing"
+        )
+        #expect(try await daraja.stkQuery(checkoutRequestID: push.CheckoutRequestID) == .pending)
+        let status = try await daraja.waitForStkResult(
+            checkoutRequestID: push.CheckoutRequestID, timeout: .seconds(20), interval: .seconds(1), initialDelay: .milliseconds(200)
+        )
+        #expect(status == .paid(resultDesc: "The service request is processed successfully."))
+    }
+
     @Test func paidStkPush() async throws {
         let push = try await daraja.stkPush(
             amount: 10, phone: "0708 374 149", callbackURL: "http://127.0.0.1:9/cb",

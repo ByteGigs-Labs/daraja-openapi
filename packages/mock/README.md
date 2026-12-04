@@ -18,6 +18,7 @@ Point any Daraja client at `http://127.0.0.1:4010` with consumer key `mock-consu
 | `254700000003` | The phone can't be reached (1037) |
 | `254700000004` | Wrong PIN (2001) |
 | `254700000005` | Paid, but the callback never arrives; B2C times out in the queue |
+| `254700000006` | Paid, but until then STK Push Query answers `ResultCode` 4999 ("still under processing"), as the real sandbox can |
 | Any other valid number | Paid |
 
 In your own tests you can also start it from code:

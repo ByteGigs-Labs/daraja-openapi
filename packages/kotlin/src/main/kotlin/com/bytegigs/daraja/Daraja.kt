@@ -36,6 +36,9 @@ public enum class QrKind(internal val code: String) { TILL("BG"), AGENT("WA"), P
 /** Where Daraja sends the outcome of an asynchronous request. */
 public data class ResultUrls(val result: String, val timeout: String)
 
+/** STK Push Query's ResultCode while M-PESA is still processing a payment (seen in the sandbox, December 2026). */
+private const val STILL_PROCESSING_RESULT = 4999
+
 /**
  * A coroutine-based client for Safaricom's Daraja (M-PESA) API, for server-side
  * Kotlin (Ktor, Spring, Micronaut). Never call Daraja from an Android app: the
@@ -146,6 +149,8 @@ public class Daraja(
             throw error
         }
         val result = body.string("ResultCode").toIntOrNull() ?: -1
+        // M-PESA is still processing the payment: not a final answer, keep waiting.
+        if (result == STILL_PROCESSING_RESULT) return StkStatus(StkState.PENDING)
         return StkStatus(if (result == 0) StkState.PAID else StkState.FAILED, result, body.string("ResultDesc"))
     }
 

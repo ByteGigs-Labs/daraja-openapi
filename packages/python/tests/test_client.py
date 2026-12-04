@@ -85,6 +85,21 @@ def test_wrong_credentials(mock_url):
     assert error.value.status in (400, 401)
 
 
+def test_result_code_4999_means_still_processing_not_failed(daraja, receiver):
+    # Seen in the sandbox on 4 December 2026: the query said 4999, then the payment went through.
+    push = daraja.stk_push(
+        amount=10,
+        phone="254700000006",
+        callback_url=receiver.at("/cb"),
+        account_reference="INV-6",
+        description="Processing",
+    )
+    assert daraja.stk_query(push["CheckoutRequestID"]).state == "pending"
+    receiver.next()  # its callback, so later tests don't see it
+    status = daraja.wait_for_stk_result(push["CheckoutRequestID"], initial_delay=0.1, interval=1, timeout=10)
+    assert status.state == "paid"
+
+
 def test_paid_stk_push_and_its_callback(daraja, receiver):
     push = daraja.stk_push(
         amount=10,

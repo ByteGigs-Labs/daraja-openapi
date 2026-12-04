@@ -100,6 +100,16 @@ class MockTest {
     }
 
     @Test
+    fun `ResultCode 4999 means still processing, not failed`() = mock { daraja ->
+        val push = daraja.stkPush(10, "254700000006", "$receiver/cb", "INV-6", "Processing")
+        val checkout = push["CheckoutRequestID"]!!.jsonPrimitive.content
+        assertEquals(StkState.PENDING, daraja.stkQuery(checkout).state)
+        next() // its callback, so later tests don't see it
+        val status = daraja.waitForStkResult(checkout, timeout = 10.seconds, interval = 1.seconds, initialDelay = 100.milliseconds)
+        assertEquals(StkState.PAID, status.state)
+    }
+
+    @Test
     fun `paid STK push, its callback and the query`() = mock { daraja ->
         val push = daraja.stkPush(10, "0708 374 149", "$receiver/cb", "INV-1", "Kotlin test")
         val checkout = push["CheckoutRequestID"]!!.jsonPrimitive.content
