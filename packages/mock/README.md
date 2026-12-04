@@ -7,6 +7,8 @@ npx @bytegigs/daraja-mock --port 4010
 npx @bytegigs/daraja-mock --help
 ```
 
+It listens on `127.0.0.1` only. Its `/__mock/*` endpoints list and reset every test transaction without credentials, so don't expose it on a network: keep `--host` at its default except inside an isolated container or CI job.
+
 Point any Daraja client at `http://127.0.0.1:4010` with consumer key `mock-consumer-key` and secret `mock-consumer-secret`.
 
 | Phone number | What happens |

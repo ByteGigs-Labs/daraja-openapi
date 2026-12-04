@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (Python SDK)
+
+- **Security:** the optional `credential` extra now needs `cryptography>=50`. Earlier releases from 42 up are affected by CVE-2024-12797 (bundled OpenSSL) and by CVE-2026-69249 and CVE-2026-69247. The SDK only loads Safaricom's bundled certificate and encrypts with RSA, so none of these is reachable through it, but an install should not pull a vulnerable `cryptography` in. Python moves from 0.2.0 to 0.3.1 so its version matches the release tag.
+
 ## 0.3.0 (TypeScript SDK and mock)
 
 Found by building a real checkout app on the published packages.

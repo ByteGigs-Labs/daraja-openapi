@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bytegigs-daraja"
-version = "0.2.0"
+version = "0.3.1"
 description = "A typed client for Safaricom's Daraja (M-PESA) API: STK Push, C2B, B2C, B2B, reversal, status, balance and Dynamic QR."
 readme = "README.md"
 license = "Apache-2.0"
@@ -23,14 +23,14 @@ dependencies = ["httpx>=0.27,<1"]
 
 [project.optional-dependencies]
 # Encrypting the initiator password into a SecurityCredential.
-credential = ["cryptography>=42"]
+credential = ["cryptography>=50"]
 
 [project.urls]
 Homepage = "https://github.com/ByteGigs-Labs/daraja-openapi"
 Source = "https://github.com/ByteGigs-Labs/daraja-openapi/tree/main/packages/python"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "jsonschema>=4.23", "pyyaml>=6", "cryptography>=42", "ruff>=0.8", "mypy>=1.13"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "jsonschema>=4.23", "pyyaml>=6", "cryptography>=50", "ruff>=0.8", "mypy>=1.13"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/daraja"]
