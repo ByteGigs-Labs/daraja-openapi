@@ -48,6 +48,25 @@ describe("Daraja client against the mock", () => {
     expect(status.state).toBe("paid");
   });
 
+  it("treats ResultCode 4999 as still processing, not failed", async () => {
+    // Seen in the sandbox on 4 December 2026: the query said 4999, then the payment went through.
+    const response = await daraja.stkPush({
+      amount: 50,
+      phone: "254700000006",
+      callbackUrl: receiver.url,
+      accountReference: "INV-6",
+      description: "Processing",
+    });
+    expect((await daraja.stkQuery({ checkoutRequestId: response.CheckoutRequestID })).state).toBe("pending");
+    const status = await daraja.waitForStkResult({
+      checkoutRequestId: response.CheckoutRequestID,
+      initialDelayMs: 100,
+      intervalMs: 1000,
+      timeoutMs: 5000,
+    });
+    expect(status.state).toBe("paid");
+  });
+
   it("recovers a payment whose callback never arrived", async () => {
     const response = await daraja.stkPush({
       amount: 50,

@@ -198,6 +198,13 @@ test('a shared token store saves token requests', function () use ($mockUrl): vo
 test('wrong credentials', function () use ($mockUrl): void {
     throws(DarajaException::class, fn () => (new Daraja('nope', 'nope', baseUrl: $mockUrl))->accessToken());
 });
+test('ResultCode 4999 means still processing, not failed', function () use ($daraja, $receiver): void {
+    $push = $daraja->stkPush(10, '254700000006', "{$receiver}/cb", 'INV-6', 'Processing');
+    check($daraja->stkQuery($push['CheckoutRequestID'])->state === 'pending', '4999 is pending');
+    nextCallback();
+    $status = $daraja->waitForStkResult($push['CheckoutRequestID'], timeout: 10, interval: 1, initialDelay: 0.1);
+    check($status->isPaid(), 'then paid');
+});
 test('paid STK push, its callback and the query', function () use ($daraja, $receiver): void {
     $push = $daraja->stkPush(10, '0708 374 149', "{$receiver}/cb", 'INV-1', 'PHP test');
     check(($push['ResponseCode'] ?? null) === '0' && isset($push['CheckoutRequestID']), 'accepted');

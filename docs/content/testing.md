@@ -21,6 +21,7 @@ Point your client at `http://127.0.0.1:4010`. The mock accepts the consumer key 
 | `254700000003` | The phone can't be reached (`1037`) |
 | `254700000004` | Wrong PIN (`2001`) |
 | `254700000005` | Paid, but the callback never arrives; B2C times out in the queue |
+| `254700000006` | Paid, but until then STK Push Query answers `ResultCode` 4999 ("still under processing"), as the real sandbox can |
 | Any other valid number | Paid |
 
 The fifth row is the case that hurts in production: the customer paid, and your app never heard. Test that your app recovers.

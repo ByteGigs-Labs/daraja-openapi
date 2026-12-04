@@ -139,6 +139,7 @@ The mock behaves like Daraja and then sends the STK callback to your app, which 
 | `254700000003` | Phone unreachable or no response (`1037`) |
 | `254700000004` | Wrong PIN (`2001`) |
 | `254700000005` | Paid, but **the callback is never sent**, to test your reconciliation |
+| `254700000006` | Paid, but STK Push Query first answers `ResultCode` 4999 ("still under processing") |
 | any other valid number | Paid |
 
 The mock also serves every other operation and sends their results to your

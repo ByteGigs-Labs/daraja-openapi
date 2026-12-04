@@ -14,6 +14,8 @@ final class Daraja
     public const SANDBOX = 'https://sandbox.safaricom.co.ke';
     public const PRODUCTION = 'https://api.safaricom.co.ke';
     private const REFRESH_MARGIN = 60;
+    /** STK Push Query's ResultCode while M-PESA is still processing a payment (seen in the sandbox, December 2026). */
+    private const STILL_PROCESSING_RESULT = 4999;
     private const QR_CODES = ['till' => 'BG', 'agent' => 'WA', 'paybill' => 'PB', 'phone' => 'SM', 'business' => 'SB'];
 
     public readonly string $baseUrl;
@@ -130,6 +132,10 @@ final class Daraja
             throw $error;
         }
         $result = (int) ($data['ResultCode'] ?? -1);
+        if ($result === self::STILL_PROCESSING_RESULT) {
+            // M-PESA is still processing the payment: not a final answer, keep waiting.
+            return new StkStatus('pending');
+        }
         return new StkStatus($result === 0 ? 'paid' : 'failed', $result, (string) ($data['ResultDesc'] ?? ''));
     }
 

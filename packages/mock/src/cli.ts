@@ -25,6 +25,7 @@ Test phone numbers:
   254700000003  the phone can't be reached (1037)
   254700000004  wrong PIN (2001)
   254700000005  paid, but the callback never arrives
+  254700000006  paid, but STK Push Query says 4999 ("still processing") first
   anything else paid
 `;
 

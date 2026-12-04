@@ -1,5 +1,8 @@
 import Foundation
 
+/// STK Push Query's ResultCode while M-PESA is still processing a payment (seen in the sandbox, December 2026).
+let stillProcessingResult = 4999
+
 public enum StkStatus: Sendable, Equatable {
     /// The customer hasn't answered yet.
     case pending
@@ -78,6 +81,8 @@ extension DarajaClient {
             return .pending
         }
         let resultCode = Int(body.ResultCode) ?? -1
+        // M-PESA is still processing the payment: not a final answer, keep waiting.
+        if resultCode == stillProcessingResult { return .pending }
         if resultCode == 0 { return .paid(resultDesc: body.ResultDesc) }
         return .failed(resultCode: resultCode, resultDesc: body.ResultDesc, meaning: StkResult.meaning(of: resultCode))
     }

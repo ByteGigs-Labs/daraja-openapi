@@ -14,6 +14,8 @@ import { BoundedMap } from "./bounded-map.js";
  *   254700000003 no response from the phone (1037)
  *   254700000004 wrong PIN (2001)
  *   254700000005 paid, but the callback is never sent (to test reconciliation)
+ *   254700000006 paid, but STK Push Query answers ResultCode 4999 ("still under
+ *                processing") until then, as the real sandbox does
  *   any other valid number: paid
  */
 
@@ -47,6 +49,8 @@ interface Outcome {
   resultCode: number;
   resultDesc: string;
   deliverCallback: boolean;
+  /** While undecided, answer STK Push Query with ResultCode 4999 instead of the 500.001.1001 error. */
+  pendingAs4999?: boolean;
 }
 
 const OUTCOMES: Record<string, Outcome> = {
@@ -62,6 +66,12 @@ const OUTCOMES: Record<string, Outcome> = {
     resultCode: 0,
     resultDesc: "The service request is processed successfully.",
     deliverCallback: false,
+  },
+  "254700000006": {
+    resultCode: 0,
+    resultDesc: "The service request is processed successfully.",
+    deliverCallback: true,
+    pendingAs4999: true,
   },
 };
 
@@ -324,6 +334,16 @@ export function createMock(options: MockOptions = {}) {
         // The real gateway's 429 body doesn't follow Daraja's error shape, so neither does this.
         res.writeHead(429, { "Content-Type": "text/plain", "Retry-After": String(Math.ceil(queryGap / 1000)) });
         return res.end("Too Many Requests");
+      }
+      if (tx.state === "pending" && tx.outcome.pendingAs4999) {
+        return json(res, 200, {
+          ResponseCode: "0",
+          ResponseDescription: "The service request has been accepted successsfully",
+          MerchantRequestID: tx.merchantRequestId,
+          CheckoutRequestID: tx.checkoutRequestId,
+          ResultCode: "4999",
+          ResultDesc: "The transaction is still under processing",
+        });
       }
       if (tx.state === "pending") {
         return darajaError(res, 500, "500.001.1001", "The transaction is being processed");

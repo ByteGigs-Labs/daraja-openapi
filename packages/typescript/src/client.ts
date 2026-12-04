@@ -162,6 +162,8 @@ export interface DynamicQrInput {
 const QR_CODES = { till: "BG", agent: "WA", paybill: "PB", phone: "SM", business: "SB" } as const;
 
 const REFRESH_MARGIN_MS = 60_000;
+/** STK Push Query's ResultCode while M-PESA is still processing a payment (seen in the sandbox, December 2026). */
+const STILL_PROCESSING_RESULT = 4999;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -289,6 +291,8 @@ export class Daraja {
       throw error;
     }
     const code = Number(raw.ResultCode);
+    // 4999: M-PESA is still processing the payment. Not a final answer: keep waiting.
+    if (code === STILL_PROCESSING_RESULT) return { state: "pending" };
     if (code === 0) return { state: "paid", resultCode: 0, resultDesc: raw.ResultDesc, raw };
     return { state: "failed", resultCode: code, resultDesc: raw.ResultDesc, meaning: describeStkResult(code), raw };
   }

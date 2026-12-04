@@ -16,6 +16,10 @@ from .callbacks import describe_stk_result
 from .credential import security_credential
 from .errors import DarajaError, DarajaValidationError
 
+# STK Push Query's ResultCode while M-PESA is still processing a payment
+# (seen in the sandbox, December 2026).
+STILL_PROCESSING_RESULT = 4999
+
 BASE_URLS = {
     "sandbox": "https://sandbox.safaricom.co.ke",
     "production": "https://api.safaricom.co.ke",
@@ -162,6 +166,9 @@ class _Base:
             raise error
         data = response.json()
         code = int(data.get("ResultCode", -1))
+        if code == STILL_PROCESSING_RESULT:
+            # M-PESA is still processing the payment: not a final answer, keep waiting.
+            return StkStatus("pending")
         return StkStatus("paid" if code == 0 else "failed", code, str(data.get("ResultDesc", "")))
 
     # --- request bodies --------------------------------------------------------

@@ -62,7 +62,9 @@ export interface paths {
          * @description Returns the outcome of an STK Push. Use it to confirm a payment before you deliver,
          *     and to recover results whose callbacks never arrived. While the customer is still
          *     deciding, Daraja answers with an error (`errorCode` `500.001.1001`, "The
-         *     transaction is being processed"); retry after a few seconds. Querying too
+         *     transaction is being processed"); retry after a few seconds. It can also answer
+         *     HTTP 200 with `ResultCode` `4999` ("The transaction is still under processing"):
+         *     that is not a final result either, and the payment may still succeed. Querying too
          *     often, or right after the push, returns HTTP 429: wait at least a few seconds
          *     before the first query and back off between queries.
          */
