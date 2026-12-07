@@ -1,6 +1,6 @@
 {
   "name": "@bytegigs/daraja",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Typed Daraja (M-PESA) client for Node.js, generated from a sandbox-verified OpenAPI spec.",
   "license": "Apache-2.0",
   "type": "module",
